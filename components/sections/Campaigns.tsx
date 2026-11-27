@@ -18,6 +18,7 @@ import {
   Target,
 } from "lucide-react";
 import { campaigns, Campaign } from "@/lib/mockData";
+import { useNav } from "@/components/live";
 
 type StatusFilter = "all" | Campaign["status"];
 
@@ -147,13 +148,13 @@ function CampaignCard({ campaign }: { campaign: Campaign }) {
               ? campaign.targets.length === 1
                 ? campaign.targets[0]
                 : `${campaign.targets.length} zones`
-              : "—"}
+              : "Sense assignar"}
           </p>
         </div>
       </div>
 
-      {/* Dates & actions */}
-      <div className="px-5 py-3 flex items-center justify-between">
+      {/* Dates */}
+      <div className="px-5 py-3 flex items-center">
         <div className="flex items-center gap-1.5 text-xs text-slate-400">
           <Calendar className="w-3 h-3" />
           {campaign.startDate && campaign.endDate ? (
@@ -164,20 +165,13 @@ function CampaignCard({ campaign }: { campaign: Campaign }) {
             <span>Sense dates</span>
           )}
         </div>
-        <div className="flex gap-1.5">
-          <button className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
-            <Eye className="w-3.5 h-3.5 text-slate-400" />
-          </button>
-          <button className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
-            <Edit3 className="w-3.5 h-3.5 text-slate-400" />
-          </button>
-        </div>
       </div>
     </motion.div>
   );
 }
 
 export default function Campaigns() {
+  const { navigate } = useNav();
   const [filter, setFilter] = useState<StatusFilter>("all");
 
   const visible =
@@ -239,7 +233,7 @@ export default function Campaigns() {
             </span>
           </div>
           <p className="text-blue-100 text-sm leading-relaxed max-w-xl">
-            El banner publicitari de les pantalles e-paper pot ser un canal d&apos;ingressos addicionals per a ETRA —comerços locals, municipis, campanyes de transport— o un espai de comunicació institucional amb els viatgers.
+            El banner publicitari de les pantalles e-paper pot ser un canal d&apos;ingressos addicionals per a ETRA (comerços locals, municipis, campanyes de transport) o un espai de comunicació institucional amb els viatgers.
           </p>
         </div>
         <AlertCircle className="w-5 h-5 shrink-0 opacity-50 mt-0.5" />
@@ -262,9 +256,12 @@ export default function Campaigns() {
             </button>
           ))}
         </div>
-        <button className="flex items-center gap-2 bg-[#002E5F] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#001F42] transition-colors">
-          <Plus className="w-4 h-4" />
-          Nova campanya
+        <button
+          onClick={() => navigate("content")}
+          className="press h-11 flex items-center gap-2 bg-etra text-white px-4 rounded-lg text-sm font-bold hover:bg-etra-dark"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          Crear un banner nou
         </button>
       </div>
 

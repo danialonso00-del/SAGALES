@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ETRA Smart Stop Platform — MTI",
-  description: "Connected e-paper display management platform for ETRA bus stops. Powered by MTI.",
+  title: "ETRA Smart Stop · Plataforma de parades intel·ligents",
+  description: "Gestió de pantalles e-paper i sensors a les parades d'autobús d'ETRA. Integrat per MTI.",
 };
 
 export default function RootLayout({

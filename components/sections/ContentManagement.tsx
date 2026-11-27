@@ -4,7 +4,6 @@ import { useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  FileEdit,
   Send,
   Eye,
   Clock,
@@ -74,7 +73,7 @@ export default function ContentManagement() {
       <div className="flex items-center gap-3 bg-blue-50 border border-blue-100 rounded-xl px-5 py-3">
         <Monitor className="w-4 h-4 text-[#002E5F] shrink-0" />
         <p className="text-sm text-blue-800">
-          <span className="font-semibold">Gestió remota activa</span> — Actualitza el contingut de qualsevol pantalla sense visitar físicament la parada.
+          <span className="font-semibold">Gestió remota activa.</span> Actualitza el contingut de qualsevol pantalla sense visitar físicament la parada.
         </p>
       </div>
 
@@ -233,10 +232,10 @@ export default function ContentManagement() {
                             }
                             className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-[#002E5F]/20 focus:border-[#002E5F]"
                           >
-                            <option value="low">Baixa — Informació general</option>
-                            <option value="normal">Normal — Avís de servei</option>
-                            <option value="high">Alta — Interrupció de servei</option>
-                            <option value="critical">Crítica — Emergència</option>
+                            <option value="low">Baixa: informació general</option>
+                            <option value="normal">Normal: avís de servei</option>
+                            <option value="high">Alta: interrupció de servei</option>
+                            <option value="critical">Crítica: emergència</option>
                           </select>
                           <ChevronDown className="absolute right-3 top-3 w-4 h-4 text-slate-400 pointer-events-none" />
                         </div>
@@ -270,7 +269,7 @@ export default function ContentManagement() {
                       />
                       <div className="bg-amber-50 border border-amber-100 rounded-xl p-4">
                         <p className="text-xs text-amber-700">
-                          <span className="font-semibold">Canal d&apos;ingressos addicionals</span> — El banner publicitari a la part inferior de les pantalles pot ser un canal d&apos;ingressos per a ETRA o un espai per a comunicació municipal.
+                          <span className="font-semibold">Canal d&apos;ingressos addicionals.</span> El banner publicitari a la part inferior de les pantalles pot ser un canal d&apos;ingressos per a ETRA o un espai per a comunicació municipal.
                         </p>
                       </div>
                     </>

@@ -19,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { busStops, incidents, StopStatus } from "@/lib/mockData";
+import { AnimatedNumber } from "@/components/live";
 
 const statusColors: Record<StopStatus, { text: string; bg: string; dot: string }> = {
   online: { text: "text-green-700", bg: "bg-green-50", dot: "bg-green-500" },
@@ -50,48 +51,70 @@ const incidentStatusConfig = {
   scheduled: { icon: Clock, text: "text-indigo-600", label: "Programada" },
 };
 
+// Every card is derived from the device list, so the numbers always agree with the table
+const total = busStops.length;
+const pct = (n: number) => Math.round((n / total) * 100);
+const connected = busStops.filter((s) => s.status !== "offline").length;
+const lowPower = busStops.filter((s) => s.battery !== null && s.battery < 30).length;
+const latestFw = "v2.4.1";
+const onLatest = busStops.filter((s) => s.firmware === latestFw).length;
+const syncedRecently = busStops.filter((s) => /min/.test(s.lastSync)).length;
+const climateOk = busStops.filter((s) => s.status !== "offline" && s.temperature >= 0 && s.temperature <= 40).length;
+
 const healthCards = [
   {
     label: "Connectivitat",
     icon: Signal,
-    value: 88,
-    unit: "%",
-    status: "good",
-    detail: "8 de 9 dispositius en línia",
+    value: pct(connected),
+    status: connected === total ? "good" : "warning",
+    detail: `${connected} de ${total} dispositius responen`,
   },
   {
     label: "Alimentació",
     icon: Zap,
-    value: 94,
-    unit: "%",
-    status: "good",
-    detail: "1 dispositiu en mode solar reduït",
+    value: pct(total - lowPower),
+    status: lowPower ? "warning" : "good",
+    detail: lowPower ? `${lowPower} amb bateria per sota del 30%` : "Cap dispositiu amb bateria baixa",
   },
   {
     label: "Firmware",
     icon: HardDrive,
-    value: 77,
-    unit: "%",
-    status: "warning",
-    detail: "2 dispositius pendents d'actualització",
+    value: pct(onLatest),
+    status: onLatest === total ? "good" : "warning",
+    detail: `${total - onLatest} pendents d'actualitzar a ${latestFw}`,
   },
   {
     label: "Sincronització",
     icon: RefreshCw,
-    value: 100,
-    unit: "%",
-    status: "good",
-    detail: "Totes les pantalles sincronitzades avui",
+    value: pct(syncedRecently),
+    status: syncedRecently === total ? "good" : "warning",
+    detail: `${syncedRecently} sincronitzats l'última hora`,
   },
   {
     label: "Temperatura",
     icon: Thermometer,
-    value: 96,
-    unit: "%",
-    status: "good",
-    detail: "Tots els dispositius en rang normal",
+    value: pct(climateOk),
+    status: climateOk === connected ? "good" : "warning",
+    detail: "Dins del rang de 0 a 40 °C",
   },
 ];
+
+function exportCsv() {
+  const header = ["ID", "Parada", "Estat", "Senyal %", "Firmware", "Alimentació", "Bateria %", "Temp °C", "Última sync", "Incidència"];
+  const rows = busStops.map((s) => [
+    s.displayId, s.name, statusLabels[s.status], s.signal, s.firmware, s.powerSource,
+    s.battery ?? "", s.temperature, s.lastSync, s.incident ?? "",
+  ]);
+  const csv = [header, ...rows]
+    .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"))
+    .join("\r\n");
+  const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `inventari-dispositius-etra.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 const container = {
   hidden: { opacity: 0 },
@@ -147,9 +170,9 @@ export default function Maintenance() {
               </div>
               <div className="flex items-baseline gap-0.5 mb-1">
                 <span className="text-2xl font-bold text-slate-900">
-                  {card.value}
+                  <AnimatedNumber value={card.value} />
                 </span>
-                <span className="text-sm text-slate-400">{card.unit}</span>
+                <span className="text-sm text-slate-500">%</span>
               </div>
               <p className="text-xs font-semibold text-slate-700 mb-0.5">
                 {card.label}
@@ -184,16 +207,16 @@ export default function Maintenance() {
               Inventari de dispositius
             </h3>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {/* Status filter */}
-            <div className="flex items-center gap-1 border border-slate-200 rounded-xl p-1">
+            <div className="flex items-center gap-1 flex-wrap border border-slate-200 rounded-xl p-1">
               <Filter className="w-3 h-3 text-slate-400 ml-1" />
               {(["all", "online", "warning", "offline", "maintenance"] as const).map(
                 (f) => (
                   <button
                     key={f}
                     onClick={() => setStatusFilter(f)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                    className={`whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                       statusFilter === f
                         ? "bg-[#002E5F] text-white"
                         : "text-slate-500 hover:bg-slate-100"
@@ -206,9 +229,12 @@ export default function Maintenance() {
                 )
               )}
             </div>
-            <button className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 rounded-xl text-xs text-slate-600 hover:bg-slate-50 transition-colors">
-              <Download className="w-3.5 h-3.5" />
-              Exportar
+            <button
+              onClick={exportCsv}
+              className="press flex items-center gap-1.5 h-9 px-3 border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              Exportar CSV
             </button>
           </div>
         </div>
@@ -348,7 +374,7 @@ export default function Maintenance() {
               Historial d&apos;incidències
             </h3>
           </div>
-          <div className="flex gap-1 border border-slate-200 rounded-xl p-1">
+          <div className="flex flex-wrap gap-1 border border-slate-200 rounded-xl p-1">
             {(["all", "open", "scheduled", "resolved"] as const).map((f) => (
               <button
                 key={f}

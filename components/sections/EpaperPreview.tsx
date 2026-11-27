@@ -3,6 +3,14 @@
 import { useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
+import { busStops } from "@/lib/mockData";
+import { profileFor } from "@/lib/smartStop";
+
+// Read by the sensor built into the same e-paper unit
+const humidityFor = (code: string) => {
+  const stop = busStops.find((s) => s.code === code);
+  return stop ? profileFor(stop.id).humidity : 60;
+};
 import {
   RefreshCw,
   ChevronLeft,
@@ -154,7 +162,7 @@ export default function EpaperPreview() {
             <div className="flex items-center gap-2 mb-2">
               <Monitor className="w-5 h-5 text-[#002E5F]" />
               <h2 className="text-lg font-bold text-slate-900">
-                Pantalla e-paper 13&quot; — Previsualització
+                Pantalla e-paper de 13&quot;
               </h2>
             </div>
             <p className="text-sm text-slate-500 max-w-xl">
@@ -287,7 +295,7 @@ export default function EpaperPreview() {
                   color: "bg-slate-600",
                 },
                 {
-                  label: "Temperatura i estat",
+                  label: "Temperatura i humitat",
                   desc: "Informació contextual del viatger",
                   color: "bg-slate-500",
                 },
@@ -343,6 +351,7 @@ function EpaperScreen({ content }: { content: DisplayContent }) {
         <div className="flex items-center gap-1.5 text-[8px]">
           <WeatherIcon type={content.weather.icon} size={10} />
           <span className="font-semibold">{content.weather.temp}°C</span>
+          <span className="opacity-80">· {humidityFor(content.stopCode)}% HR</span>
         </div>
       </div>
 

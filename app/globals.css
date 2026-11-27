@@ -46,11 +46,49 @@
   --color-muted: #64748b;
 }
 
+:root {
+  /* Strong ease-out: fast response, soft landing. Used for every UI transition. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Every enabled control reads as clickable; disabled ones say so */
+button:not(:disabled), a[href], select, summary, label[for], [role="tab"] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+
+/* Press feedback: the interface confirms it heard the click */
+.press { transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+.press:active:not(:disabled) { transform: scale(0.97); }
+
+/* Visible focus for keyboard users, in brand navy */
+:focus-visible {
+  outline: 2px solid #0B4A8F;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Map: OpenStreetMap tiles muted toward the brand so markers carry the colour */
+.etra-map .leaflet-tile-pane { filter: grayscale(0.85) contrast(0.95) brightness(1.04); }
+.etra-map .leaflet-container { font-family: inherit; background: #eef2f6; }
+.etra-map .leaflet-control-zoom a { color: #002E5F; }
+
+/* Live marker on the map: a single ring that expands, only on stops that need attention */
+@keyframes ring {
+  from { transform: scale(0.6); opacity: 0.55; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+.marker-ring { transform-origin: center; animation: ring 1.8s var(--ease-out) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .marker-ring { animation: none; opacity: 0.3; }
+  .press:active:not(:disabled) { transform: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; }
 }
 
 /* Scrollbar */

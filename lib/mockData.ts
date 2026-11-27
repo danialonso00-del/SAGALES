@@ -233,7 +233,7 @@ export const busStops: BusStop[] = [
     firmware: "v2.3.8",
     powerSource: "mains",
     temperature: 17,
-    currentContent: "—",
+    currentContent: "",
     campaign: null,
     incident: "Sense connexió · Revisió programada",
     coordinates: { x: 70, y: 22 },
@@ -478,7 +478,7 @@ export const activityFeed: ActivityEvent[] = [
     type: "alert",
     message: "Nou avís de servei publicat a la línia e13",
     time: "Fa 8 min",
-    stop: "e13 Barcelona — Sabadell",
+    stop: "e13 Barcelona - Sabadell",
   },
   {
     id: "act-003",
@@ -497,7 +497,7 @@ export const activityFeed: ActivityEvent[] = [
   {
     id: "act-005",
     type: "sync",
-    message: "Sincronització massiva completada — 7 pantalles actualitzades",
+    message: "Sincronització massiva completada: 7 pantalles actualitzades",
     time: "Fa 45 min",
   },
   {
