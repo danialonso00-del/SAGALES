@@ -36,7 +36,7 @@ function createPinIcon(status: StopStatus, isSelected: boolean): L.DivIcon {
       : "";
 
   const selectedRing = isSelected
-    ? `<circle cx="${w / 2}" cy="${h * 0.39}" r="${w * 0.46}" fill="none" stroke="#1048A4" stroke-width="2"/>`
+    ? `<circle cx="${w / 2}" cy="${h * 0.39}" r="${w * 0.46}" fill="none" stroke="#002E5F" stroke-width="2"/>`
     : "";
 
   const svg = `

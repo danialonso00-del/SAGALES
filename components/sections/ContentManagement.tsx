@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FileEdit,
@@ -71,7 +72,7 @@ export default function ContentManagement() {
     >
       {/* Remote management banner */}
       <div className="flex items-center gap-3 bg-blue-50 border border-blue-100 rounded-xl px-5 py-3">
-        <Monitor className="w-4 h-4 text-[#1048A4] shrink-0" />
+        <Monitor className="w-4 h-4 text-[#002E5F] shrink-0" />
         <p className="text-sm text-blue-800">
           <span className="font-semibold">Gestió remota activa</span> — Actualitza el contingut de qualsevol pantalla sense visitar físicament la parada.
         </p>
@@ -96,7 +97,7 @@ export default function ContentManagement() {
                   }}
                   className={`flex-1 text-xs py-1.5 rounded-lg font-medium transition-all ${
                     selectMode === mode
-                      ? "bg-[#1048A4] text-white"
+                      ? "bg-[#002E5F] text-white"
                       : "text-slate-500 hover:bg-slate-100"
                   }`}
                 >
@@ -136,7 +137,7 @@ export default function ContentManagement() {
                   <div className="flex-1 min-w-0">
                     <p
                       className={`text-xs font-medium truncate ${
-                        sel ? "text-[#1048A4]" : "text-slate-700"
+                        sel ? "text-[#002E5F]" : "text-slate-700"
                       }`}
                     >
                       {stop.name}
@@ -146,7 +147,7 @@ export default function ContentManagement() {
                     </p>
                   </div>
                   {sel && (
-                    <CheckCircle className="w-3.5 h-3.5 text-[#1048A4] shrink-0" />
+                    <CheckCircle className="w-3.5 h-3.5 text-[#002E5F] shrink-0" />
                   )}
                 </button>
               );
@@ -171,7 +172,7 @@ export default function ContentManagement() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`flex items-center gap-2 px-4 py-3.5 text-xs font-medium whitespace-nowrap border-b-2 transition-all ${
                       isActive
-                        ? "border-[#1048A4] text-[#1048A4]"
+                        ? "border-[#002E5F] text-[#002E5F]"
                         : "border-transparent text-slate-500 hover:text-slate-700"
                     }`}
                   >
@@ -230,7 +231,7 @@ export default function ContentManagement() {
                             onChange={(e) =>
                               setForm({ ...form, priority: e.target.value })
                             }
-                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-[#1048A4]/20 focus:border-[#1048A4]"
+                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-[#002E5F]/20 focus:border-[#002E5F]"
                           >
                             <option value="low">Baixa — Informació general</option>
                             <option value="normal">Normal — Avís de servei</option>
@@ -269,7 +270,7 @@ export default function ContentManagement() {
                       />
                       <div className="bg-amber-50 border border-amber-100 rounded-xl p-4">
                         <p className="text-xs text-amber-700">
-                          <span className="font-semibold">Canal d&apos;ingressos addicionals</span> — El banner publicitari a la part inferior de les pantalles pot ser un canal d&apos;ingressos per a Sagalés o un espai per a comunicació municipal.
+                          <span className="font-semibold">Canal d&apos;ingressos addicionals</span> — El banner publicitari a la part inferior de les pantalles pot ser un canal d&apos;ingressos per a ETRA o un espai per a comunicació municipal.
                         </p>
                       </div>
                     </>
@@ -291,7 +292,7 @@ export default function ContentManagement() {
                             Codi QR generat automàticament
                           </p>
                           <p className="text-xs text-slate-400 mt-0.5">
-                            Apunta al portal de mobilitat de Sagalés per a la parada seleccionada
+                            Apunta al portal de mobilitat de ETRA per a la parada seleccionada
                           </p>
                         </div>
                       </div>
@@ -310,7 +311,7 @@ export default function ContentManagement() {
                             onChange={(e) =>
                               setForm({ ...form, startDate: e.target.value })
                             }
-                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1048A4]/20 focus:border-[#1048A4]"
+                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#002E5F]/20 focus:border-[#002E5F]"
                           />
                         </div>
                         <div>
@@ -323,7 +324,7 @@ export default function ContentManagement() {
                             onChange={(e) =>
                               setForm({ ...form, startTime: e.target.value })
                             }
-                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1048A4]/20 focus:border-[#1048A4]"
+                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#002E5F]/20 focus:border-[#002E5F]"
                           />
                         </div>
                         <div>
@@ -336,7 +337,7 @@ export default function ContentManagement() {
                             onChange={(e) =>
                               setForm({ ...form, endDate: e.target.value })
                             }
-                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1048A4]/20 focus:border-[#1048A4]"
+                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#002E5F]/20 focus:border-[#002E5F]"
                           />
                         </div>
                         <div>
@@ -349,7 +350,7 @@ export default function ContentManagement() {
                             onChange={(e) =>
                               setForm({ ...form, endTime: e.target.value })
                             }
-                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1048A4]/20 focus:border-[#1048A4]"
+                            className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#002E5F]/20 focus:border-[#002E5F]"
                           />
                         </div>
                       </div>
@@ -372,7 +373,7 @@ export default function ContentManagement() {
           <div className="flex gap-3">
             <button
               onClick={() => setShowPreviewModal(true)}
-              className="flex items-center gap-2 px-5 py-3 border border-[#1048A4] text-[#1048A4] rounded-xl text-sm font-semibold hover:bg-blue-50 transition-colors"
+              className="flex items-center gap-2 px-5 py-3 border border-[#002E5F] text-[#002E5F] rounded-xl text-sm font-semibold hover:bg-blue-50 transition-colors"
             >
               <Eye className="w-4 h-4" />
               Vista prèvia
@@ -382,7 +383,7 @@ export default function ContentManagement() {
               className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all ${
                 published
                   ? "bg-green-600 text-white"
-                  : "bg-[#1048A4] text-white hover:bg-[#0c3580]"
+                  : "bg-[#002E5F] text-white hover:bg-[#001F42]"
               }`}
             >
               {published ? (
@@ -450,7 +451,7 @@ function Field({
   multiline?: boolean;
 }) {
   const cls =
-    "w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1048A4]/20 focus:border-[#1048A4] resize-none transition-all";
+    "w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#002E5F]/20 focus:border-[#002E5F] resize-none transition-all";
   return (
     <div>
       <label className="text-xs font-semibold text-slate-600 block mb-1.5">
@@ -480,8 +481,8 @@ function Field({
 function MiniEpaperPreview({ form }: { form: typeof defaultForm }) {
   return (
     <div className="bg-[#f0ece4] rounded-lg border-2 border-slate-800 p-3 font-mono text-[10px]">
-      <div className="text-center font-bold text-base mb-1 border-b border-slate-600 pb-1">
-        Sagalés
+      <div className="flex justify-center border-b border-slate-600 pb-1 mb-1">
+        <Image src="/etra-logo.png" alt="ETRA" width={45} height={20} className="brightness-0" />
       </div>
       <div className="font-bold text-sm text-center mb-1">
         {form.stopName || "Parada"}

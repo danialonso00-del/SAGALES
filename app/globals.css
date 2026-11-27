@@ -1,28 +1,39 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #f8f9fb;
-  --color-foreground: #0f172a;
-  --font-sans: var(--font-geist-sans);
+  --color-background: #f5f7fa;
+  --color-foreground: #0b1f3a;
+  --font-sans: var(--font-nunito);
   --font-mono: var(--font-geist-mono);
 
-  /* Sagalés brand palette */
-  --color-brand-50:  #eff4ff;
-  --color-brand-100: #dce8fe;
-  --color-brand-200: #c2d3fd;
-  --color-brand-300: #99b4fc;
-  --color-brand-400: #668af8;
-  --color-brand-500: #3e62f3;
-  --color-brand-600: #2343e8;
-  --color-brand-700: #1a33d5;
-  --color-brand-800: #1c2cac;
-  --color-brand-900: #1b2b87;
-  --color-brand-950: #141e54;
+  /* ETRA brand palette (logo navy: #002E5F). "blue" is remapped so utilities follow the brand */
+  --color-brand-50: #f0f5fa;
+  --color-brand-100: #dde8f3;
+  --color-brand-200: #bdd2e8;
+  --color-brand-300: #8fb2d7;
+  --color-brand-400: #5a8bc0;
+  --color-brand-500: #356ca6;
+  --color-brand-600: #1d548c;
+  --color-brand-700: #0b4276;
+  --color-brand-800: #002e5f;
+  --color-brand-900: #00244b;
+  --color-brand-950: #00162f;
 
-  /* Sagalés deep blue – primary brand */
-  --color-sagales: #1048A4;
-  --color-sagales-dark: #0c3580;
-  --color-sagales-light: #1a5cc4;
+  --color-blue-50: #f0f5fa;
+  --color-blue-100: #dde8f3;
+  --color-blue-200: #bdd2e8;
+  --color-blue-300: #8fb2d7;
+  --color-blue-400: #5a8bc0;
+  --color-blue-500: #356ca6;
+  --color-blue-600: #1d548c;
+  --color-blue-700: #0b4276;
+  --color-blue-800: #002e5f;
+  --color-blue-900: #00244b;
+  --color-blue-950: #00162f;
+
+  --color-etra: #002E5F;
+  --color-etra-dark: #001F42;
+  --color-etra-light: #0B4A8F;
 
   /* Status colours */
   --color-status-online:  #16a34a;

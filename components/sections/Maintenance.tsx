@@ -179,7 +179,7 @@ export default function Maintenance() {
       >
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-2">
-            <Wrench className="w-4 h-4 text-[#1048A4]" />
+            <Wrench className="w-4 h-4 text-[#002E5F]" />
             <h3 className="text-sm font-semibold text-slate-800">
               Inventari de dispositius
             </h3>
@@ -195,7 +195,7 @@ export default function Maintenance() {
                     onClick={() => setStatusFilter(f)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                       statusFilter === f
-                        ? "bg-[#1048A4] text-white"
+                        ? "bg-[#002E5F] text-white"
                         : "text-slate-500 hover:bg-slate-100"
                     }`}
                   >
@@ -355,7 +355,7 @@ export default function Maintenance() {
                 onClick={() => setIncidentFilter(f)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
                   incidentFilter === f
-                    ? "bg-[#1048A4] text-white"
+                    ? "bg-[#002E5F] text-white"
                     : "text-slate-500 hover:bg-slate-100"
                 }`}
               >

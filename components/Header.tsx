@@ -67,7 +67,7 @@ export default function Header({ section }: HeaderProps) {
         <div className="h-6 w-px bg-slate-200" />
 
         {/* Sync indicator */}
-        <button className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#1048A4] transition-colors">
+        <button className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#002E5F] transition-colors">
           <RefreshCw className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Sincronitzar</span>
         </button>
@@ -85,7 +85,7 @@ export default function Header({ section }: HeaderProps) {
 
         {/* User */}
         <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-          <div className="w-8 h-8 rounded-full bg-[#1048A4] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full bg-[#002E5F] flex items-center justify-center">
             <User className="w-4 h-4 text-white" />
           </div>
           <div className="hidden sm:block">

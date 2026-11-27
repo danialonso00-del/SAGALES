@@ -34,7 +34,7 @@ export interface Campaign {
   name: string;
   client: string;
   status: "active" | "scheduled" | "draft" | "expired";
-  type: "commerce" | "transport" | "municipal" | "sagales";
+  type: "commerce" | "transport" | "municipal" | "etra";
   targets: string[];
   startDate: string;
   endDate: string;
@@ -327,7 +327,7 @@ export const campaigns: Campaign[] = [
     targets: ["Vallès Oriental", "Osona", "Maresme"],
     startDate: "2025-05-01",
     endDate: "2025-10-31",
-    message: "Viatja en autobús · Redueix emissions · La teva xarxa Sagalés t'hi porta",
+    message: "Viatja en autobús · Redueix emissions · La teva xarxa ETRA t'hi porta",
     impressions: 31200,
     stops: 7,
   },
@@ -372,10 +372,10 @@ export const campaigns: Campaign[] = [
   },
   {
     id: "camp-007",
-    name: "Promo Abonament Sagalés",
-    client: "Sagalés",
+    name: "Promo Abonament ETRA",
+    client: "ETRA",
     status: "draft",
-    type: "sagales",
+    type: "etra",
     targets: [],
     startDate: "",
     endDate: "",

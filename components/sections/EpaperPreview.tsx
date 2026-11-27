@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   RefreshCw,
@@ -59,7 +60,7 @@ const displayVariants: DisplayContent[] = [
     ],
     alert: "Servei nocturn actiu fins a les 00:30h",
     qrLabel: "Horaris i transbordaments disponibles al QR",
-    adBanner: "Sagalés · Connectant Catalunya des de 1924",
+    adBanner: "ETRA · Tecnologia per a la mobilitat",
     weather: { icon: "sun", temp: 26 },
   },
   {
@@ -151,13 +152,13 @@ export default function EpaperPreview() {
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <Monitor className="w-5 h-5 text-[#1048A4]" />
+              <Monitor className="w-5 h-5 text-[#002E5F]" />
               <h2 className="text-lg font-bold text-slate-900">
                 Pantalla e-paper 13&quot; — Previsualització
               </h2>
             </div>
             <p className="text-sm text-slate-500 max-w-xl">
-              Representació fidel d&apos;una pantalla e-paper monocroma instal·lada a les parades d&apos;autobús de Sagalés. Resolució 1200×825 px, contrast alt, visible en plena llum solar.
+              Representació fidel d&apos;una pantalla e-paper monocroma instal·lada a les parades d&apos;autobús de ETRA. Resolució 1200×825 px, contrast alt, visible en plena llum solar.
             </p>
           </div>
           <div className="hidden md:flex items-center gap-3">
@@ -266,14 +267,14 @@ export default function EpaperPreview() {
             <div className="space-y-3">
               {[
                 {
-                  label: "Logo Sagalés",
+                  label: "Logo ETRA",
                   desc: "Identificació visual de l'operador",
                   color: "bg-slate-800",
                 },
                 {
                   label: "Nom de la parada",
                   desc: "Identificació clara de la ubicació",
-                  color: "bg-[#1048A4]",
+                  color: "bg-[#002E5F]",
                 },
                 {
                   label: "Línies i horaris",
@@ -292,7 +293,7 @@ export default function EpaperPreview() {
                 },
                 {
                   label: "Codi QR",
-                  desc: "Accés al portal de mobilitat de Sagalés",
+                  desc: "Accés al portal de mobilitat de ETRA",
                   color: "bg-slate-700",
                 },
                 {
@@ -314,7 +315,7 @@ export default function EpaperPreview() {
             </div>
           </div>
 
-          <div className="bg-[#1048A4] rounded-2xl p-5 text-white">
+          <div className="bg-[#002E5F] rounded-2xl p-5 text-white">
             <RefreshCw className="w-5 h-5 mb-2 opacity-70" />
             <p className="text-sm font-semibold mb-1">
               Actualització remota en temps real
@@ -337,12 +338,8 @@ function EpaperScreen({ content }: { content: DisplayContent }) {
     >
       {/* ── Header ── */}
       <div className="flex items-center justify-between border-b border-black pb-1 mb-1">
-        {/* Sagalés logo text */}
-        <div className="flex items-center gap-1">
-          <div className="font-bold text-[13px] tracking-tight italic" style={{ fontFamily: "Georgia, serif" }}>
-            Sagalés
-          </div>
-        </div>
+        {/* ETRA logo, forced to black for the monochrome panel */}
+        <Image src="/etra-logo.png" alt="ETRA" width={36} height={16} className="brightness-0" />
         <div className="flex items-center gap-1.5 text-[8px]">
           <WeatherIcon type={content.weather.icon} size={10} />
           <span className="font-semibold">{content.weather.temp}°C</span>

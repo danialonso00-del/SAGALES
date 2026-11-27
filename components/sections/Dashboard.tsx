@@ -23,7 +23,7 @@ const kpiCards = [
     key: "total",
     label: "Pantalles instal·lades",
     icon: Monitor,
-    color: "text-[#1048A4]",
+    color: "text-[#002E5F]",
     bg: "bg-blue-50",
     border: "border-blue-100",
   },
@@ -110,7 +110,7 @@ export default function Dashboard() {
       {/* Top banner */}
       <motion.div
         variants={item}
-        className="rounded-2xl bg-gradient-to-r from-[#1048A4] to-[#1a5cc4] p-6 text-white flex items-center justify-between"
+        className="rounded-2xl bg-gradient-to-r from-[#002E5F] to-[#0B4A8F] p-6 text-white flex items-center justify-between"
       >
         <div>
           <p className="text-blue-200 text-sm font-medium mb-1">
@@ -121,7 +121,7 @@ export default function Dashboard() {
           </h2>
           <p className="text-blue-200 text-sm mt-2">
             Dissenyat i integrat per{" "}
-            <span className="text-white font-semibold">MTI</span> per a Sagalés
+            <span className="text-white font-semibold">MTI</span> per a ETRA
           </p>
         </div>
         <div className="hidden lg:flex flex-col items-end gap-1">
@@ -173,7 +173,7 @@ export default function Dashboard() {
         >
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#1048A4]" />
+              <Activity className="w-4 h-4 text-[#002E5F]" />
               <h3 className="text-sm font-semibold text-slate-800">
                 Activitat recent
               </h3>
@@ -221,7 +221,7 @@ export default function Dashboard() {
         <motion.div variants={item} className="space-y-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#1048A4]" />
+              <BarChart3 className="w-4 h-4 text-[#002E5F]" />
               <h3 className="text-sm font-semibold text-slate-800">
                 Salut del sistema
               </h3>
@@ -261,7 +261,7 @@ export default function Dashboard() {
           {/* Quick Stats */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
             <div className="flex items-center gap-2 mb-3">
-              <TrendingUp className="w-4 h-4 text-[#1048A4]" />
+              <TrendingUp className="w-4 h-4 text-[#002E5F]" />
               <h3 className="text-sm font-semibold text-slate-800">
                 Resum del dia
               </h3>

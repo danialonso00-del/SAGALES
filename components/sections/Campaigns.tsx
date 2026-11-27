@@ -62,7 +62,7 @@ const typeConfig: Record<
   commerce: { label: "Comerç local", color: "bg-emerald-100 text-emerald-700" },
   transport: { label: "Transport públic", color: "bg-blue-100 text-blue-700" },
   municipal: { label: "Informació municipal", color: "bg-purple-100 text-purple-700" },
-  sagales: { label: "Sagalés", color: "bg-[#1048A4]/10 text-[#1048A4]" },
+  etra: { label: "ETRA", color: "bg-[#002E5F]/10 text-[#002E5F]" },
 };
 
 const filters: { id: StatusFilter; label: string }[] = [
@@ -213,7 +213,7 @@ export default function Campaigns() {
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center mb-3">
-            <BarChart2 className="w-4 h-4 text-[#1048A4]" />
+            <BarChart2 className="w-4 h-4 text-[#002E5F]" />
           </div>
           <p className="text-3xl font-bold text-slate-900">
             {totals.totalImpressions.toLocaleString("ca-ES")}
@@ -230,7 +230,7 @@ export default function Campaigns() {
       </div>
 
       {/* Revenue potential banner */}
-      <div className="bg-gradient-to-r from-[#1048A4] to-[#1a5cc4] rounded-2xl p-5 text-white flex items-start justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#002E5F] to-[#0B4A8F] rounded-2xl p-5 text-white flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-5 h-5 opacity-80" />
@@ -239,7 +239,7 @@ export default function Campaigns() {
             </span>
           </div>
           <p className="text-blue-100 text-sm leading-relaxed max-w-xl">
-            El banner publicitari de les pantalles e-paper pot ser un canal d&apos;ingressos addicionals per a Sagalés —comerços locals, municipis, campanyes de transport— o un espai de comunicació institucional amb els viatgers.
+            El banner publicitari de les pantalles e-paper pot ser un canal d&apos;ingressos addicionals per a ETRA —comerços locals, municipis, campanyes de transport— o un espai de comunicació institucional amb els viatgers.
           </p>
         </div>
         <AlertCircle className="w-5 h-5 shrink-0 opacity-50 mt-0.5" />
@@ -254,15 +254,15 @@ export default function Campaigns() {
               onClick={() => setFilter(f.id)}
               className={`px-4 py-1.5 rounded-full text-xs font-medium border transition-all ${
                 filter === f.id
-                  ? "bg-[#1048A4] text-white border-[#1048A4]"
-                  : "bg-white text-slate-600 border-slate-200 hover:border-[#1048A4] hover:text-[#1048A4]"
+                  ? "bg-[#002E5F] text-white border-[#002E5F]"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-[#002E5F] hover:text-[#002E5F]"
               }`}
             >
               {f.label}
             </button>
           ))}
         </div>
-        <button className="flex items-center gap-2 bg-[#1048A4] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#0c3580] transition-colors">
+        <button className="flex items-center gap-2 bg-[#002E5F] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#001F42] transition-colors">
           <Plus className="w-4 h-4" />
           Nova campanya
         </button>

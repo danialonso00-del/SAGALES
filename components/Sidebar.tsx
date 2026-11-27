@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import Image from "next/image";
 import {
   LayoutDashboard,
   MapPin,
@@ -9,7 +9,6 @@ import {
   Wrench,
   Megaphone,
   ChevronRight,
-  Wifi,
 } from "lucide-react";
 
 export type Section =
@@ -43,23 +42,13 @@ interface SidebarProps {
 
 export default function Sidebar({ active, onNavigate }: SidebarProps) {
   return (
-    <aside className="w-64 min-h-screen bg-[#0c3580] flex flex-col shrink-0">
+    <aside className="w-64 min-h-screen bg-white border-r border-slate-200 flex flex-col shrink-0">
       {/* Logo / Brand */}
-      <div className="px-6 pt-6 pb-4 border-b border-white/10">
-        <div className="flex items-center gap-3 mb-1">
-          {/* Sagalés wordmark in white */}
-          <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-white/15 backdrop-blur-sm">
-            <Wifi className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <p className="text-white font-bold text-lg tracking-tight leading-none">
-              Sagalés
-            </p>
-            <p className="text-blue-200 text-[10px] uppercase tracking-widest leading-tight">
-              Smart Stop Platform
-            </p>
-          </div>
-        </div>
+      <div className="px-6 pt-6 pb-5 border-b border-slate-200">
+        <Image src="/etra-logo.png" alt="ETRA" width={109} height={49} priority />
+        <p className="mt-2 text-etra/70 text-[10px] font-bold uppercase tracking-widest">
+          Smart Stop Platform
+        </p>
       </div>
 
       {/* Navigation */}
@@ -71,19 +60,12 @@ export default function Sidebar({ active, onNavigate }: SidebarProps) {
             <button
               key={item.id}
               onClick={() => onNavigate(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 group ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-full text-sm font-semibold transition-all duration-150 group ${
                 isActive
-                  ? "bg-white/20 text-white"
-                  : "text-blue-200 hover:bg-white/10 hover:text-white"
+                  ? "bg-etra text-white shadow-sm"
+                  : "text-slate-600 hover:bg-blue-50 hover:text-etra"
               }`}
             >
-              {isActive && (
-                <motion.span
-                  layoutId="sidebar-indicator"
-                  className="absolute left-3 w-0.5 h-5 bg-white rounded-full"
-                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                />
-              )}
               <Icon className="w-4 h-4 shrink-0" />
               <span className="flex-1 text-left">{item.label}</span>
               {item.badge ? (
@@ -99,14 +81,14 @@ export default function Sidebar({ active, onNavigate }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="px-4 py-4 border-t border-white/10">
+      <div className="px-4 py-4 border-t border-slate-200">
         <div className="flex items-center gap-2 mb-2">
-          <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-          <span className="text-blue-200 text-xs">Sistema operatiu</span>
+          <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+          <span className="text-slate-600 text-xs">Sistema operatiu</span>
         </div>
-        <p className="text-white/40 text-[10px] leading-relaxed">
+        <p className="text-slate-400 text-[10px] leading-relaxed">
           Dissenyat i integrat per{" "}
-          <span className="text-white/70 font-semibold">MTI</span> per a Sagalés
+          <span className="text-etra font-bold">MTI</span> per a ETRA
         </p>
       </div>
     </aside>

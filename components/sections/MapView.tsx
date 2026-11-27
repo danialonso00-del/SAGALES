@@ -86,7 +86,7 @@ function StopPanel({ stop, onClose }: { stop: BusStop; onClose: () => void }) {
       className="absolute top-0 right-0 bottom-0 w-80 bg-white border-l border-slate-200 shadow-2xl z-[1000] flex flex-col overflow-y-auto"
     >
       {/* Header */}
-      <div className="bg-[#1048A4] px-5 py-4 flex items-start justify-between shrink-0">
+      <div className="bg-[#002E5F] px-5 py-4 flex items-start justify-between shrink-0">
         <div>
           <p className="text-blue-200 text-xs font-medium mb-0.5">
             {stop.displayId} · {stop.code}
@@ -196,14 +196,14 @@ function StopPanel({ stop, onClose }: { stop: BusStop; onClose: () => void }) {
                   className="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-white bg-[#1048A4] px-1.5 py-0.5 rounded min-w-[2rem] text-center">
+                    <span className="text-xs font-bold text-white bg-[#002E5F] px-1.5 py-0.5 rounded min-w-[2rem] text-center">
                       {line.line}
                     </span>
                     <span className="text-sm text-slate-700">
                       {line.destination}
                     </span>
                   </div>
-                  <span className="text-xs font-semibold text-[#1048A4] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
+                  <span className="text-xs font-semibold text-[#002E5F] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
                     {line.minutes} min
                   </span>
                 </div>
@@ -240,7 +240,7 @@ function StopPanel({ stop, onClose }: { stop: BusStop; onClose: () => void }) {
 
       {/* Actions */}
       <div className="p-4 border-t border-slate-100 space-y-2 shrink-0">
-        <button className="w-full flex items-center justify-center gap-2 bg-[#1048A4] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#0c3580] transition-colors">
+        <button className="w-full flex items-center justify-center gap-2 bg-[#002E5F] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#001F42] transition-colors">
           <FileEdit className="w-4 h-4" />
           Edita el contingut
         </button>
@@ -258,9 +258,9 @@ function StopPanel({ stop, onClose }: { stop: BusStop; onClose: () => void }) {
 const LeafletMap = dynamic(() => import("@/components/LeafletMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-[#eef3fb]">
+    <div className="w-full h-full flex items-center justify-center bg-[#EDF2F7]">
       <div className="flex flex-col items-center gap-3">
-        <div className="w-8 h-8 border-2 border-[#1048A4] border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-[#002E5F] border-t-transparent rounded-full animate-spin" />
         <p className="text-sm text-slate-500">Carregant el mapa…</p>
       </div>
     </div>
@@ -315,8 +315,8 @@ export default function MapView() {
             onClick={() => setFilter(f.status)}
             className={`px-4 py-1.5 rounded-full text-xs font-medium border transition-all ${
               filter === f.status
-                ? "bg-[#1048A4] text-white border-[#1048A4]"
-                : "bg-white text-slate-600 border-slate-200 hover:border-[#1048A4] hover:text-[#1048A4]"
+                ? "bg-[#002E5F] text-white border-[#002E5F]"
+                : "bg-white text-slate-600 border-slate-200 hover:border-[#002E5F] hover:text-[#002E5F]"
             }`}
           >
             {f.label}
