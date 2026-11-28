@@ -21,7 +21,7 @@ import {
   CloudRain,
 } from "lucide-react";
 
-interface DisplayContent {
+export interface DisplayContent {
   stopName: string;
   stopCode: string;
   lines: { line: string; destination: string; minutes: number }[];
@@ -338,7 +338,7 @@ export default function EpaperPreview() {
   );
 }
 
-function EpaperScreen({ content }: { content: DisplayContent }) {
+export function EpaperScreen({ content }: { content: DisplayContent }) {
   return (
     <div
       className="w-full h-full flex flex-col text-black font-mono select-none"

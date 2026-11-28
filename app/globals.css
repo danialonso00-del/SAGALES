@@ -73,20 +73,105 @@ button:disabled { cursor: not-allowed; }
   border-radius: 6px;
 }
 
-/* Map: OpenStreetMap tiles muted toward the brand so markers carry the colour */
-.etra-map .leaflet-tile-pane { filter: grayscale(0.85) contrast(0.95) brightness(1.04); }
-.etra-map .leaflet-container { font-family: inherit; background: #eef2f6; }
-.etra-map .leaflet-control-zoom a { color: #002E5F; }
-
-/* Live marker on the map: a single ring that expands, only on stops that need attention */
-@keyframes ring {
-  from { transform: scale(0.6); opacity: 0.55; }
-  to { transform: scale(1.6); opacity: 0; }
+/* ─── Map markers (MapLibre positions the button; children carry the motion) ─── */
+.stop-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
-.marker-ring { transform-origin: center; animation: ring 1.8s var(--ease-out) infinite; }
+.stop-marker:focus-visible { outline: none; }
+.stop-marker:focus-visible .pin,
+.stop-marker:focus-visible .pill,
+.stop-marker:focus-visible .dot { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #0B4A8F; }
+
+.stop-marker .pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  border: 2.5px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 30, 60, 0.35);
+  transition: transform 180ms var(--ease-out), box-shadow 180ms ease;
+}
+.stop-marker .pill {
+  min-width: 34px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #002E5F;
+  color: #fff;
+  font: 800 13px/1 var(--font-nunito), system-ui, sans-serif;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 30, 60, 0.3);
+  transition: transform 180ms var(--ease-out);
+}
+.stop-marker .pill.warm { background: #9a3412; }
+.stop-marker .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #94a3b8;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.stop-marker[data-selected="true"] .pin,
+.stop-marker[data-selected="true"] .pill { transform: scale(1.2); box-shadow: 0 0 0 3px #fff, 0 0 0 5px #002E5F, 0 6px 14px rgba(0, 30, 60, 0.35); }
+
+/* Name label: on hover, focus, or when selected */
+.stop-marker .name {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 50%;
+  white-space: nowrap;
+  background: #fff;
+  color: #0b1f3a;
+  font: 800 12px/1 var(--font-nunito), system-ui, sans-serif;
+  padding: 5px 8px;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 30, 60, 0.25);
+  opacity: 0;
+  transform: translate(-50%, -3px);
+  transition: opacity 150ms ease, transform 150ms var(--ease-out);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .stop-marker:hover .pin, .stop-marker:hover .pill { transform: scale(1.12); }
+  .stop-marker:hover .name { opacity: 1; transform: translate(-50%, 0); }
+}
+.stop-marker:focus-visible .name,
+.stop-marker[data-selected="true"] .name { opacity: 1; transform: translate(-50%, 0); }
+
+/* One expanding ring, only on stops that need action */
+@keyframes ring {
+  from { transform: scale(0.7); opacity: 0.5; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+.stop-marker .ring {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: ring 1.8s var(--ease-out) infinite;
+}
+.stop-marker[data-status="offline"] .ring { color: #dc2626; }
+.stop-marker[data-status="warning"] .ring { color: #d97706; }
+
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: none; }
+.maplibregl-ctrl-attrib { font-family: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
-  .marker-ring { animation: none; opacity: 0.3; }
+  .stop-marker .ring { animation: none; opacity: 0.25; }
   .press:active:not(:disabled) { transform: none; }
   *, *::before, *::after { scroll-behavior: auto !important; }
 }

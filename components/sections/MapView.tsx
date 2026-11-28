@@ -1,359 +1,74 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Wifi,
-  WifiOff,
-  AlertTriangle,
-  Wrench,
-  Signal,
-  Battery,
-  RefreshCw,
-  X,
-  FileEdit,
-  Activity,
-  Zap,
-  Thermometer,
-  Droplets,
-  Users,
-} from "lucide-react";
-import { busStops, BusStop, StopStatus } from "@/lib/mockData";
-import { drift, profileFor, waitingAt } from "@/lib/smartStop";
-import { AnimatedNumber, SimTag, useNav, useTick } from "@/components/live";
-import type { MapLayer } from "@/components/LeafletMap";
+import { AnimatePresence, motion } from "framer-motion";
+import { Search, X, Maximize2, List, Thermometer, Users } from "lucide-react";
+import { busStops, StopStatus } from "@/lib/mockData";
+import { drift, waitingAt } from "@/lib/smartStop";
+import { EASE_OUT, SimTag, useNav, useTick } from "@/components/live";
+import StopDetail, { statusMeta } from "@/components/stop/StopDetail";
+import type { MapLayer } from "@/components/StopMap";
 
-// ─── Status config ─────────────────────────────────────────────────────────────
-
-const statusConfig: Record<
-  StopStatus,
-  {
-    color: string;
-    bg: string;
-    border: string;
-    label: string;
-    icon: React.ElementType;
-    dot: string;
-    markerColor: string;
-  }
-> = {
-  online: {
-    color: "text-green-700",
-    bg: "bg-green-50",
-    border: "border-green-200",
-    label: "En línia",
-    icon: Wifi,
-    dot: "bg-green-500",
-    markerColor: "#16a34a",
-  },
-  warning: {
-    color: "text-amber-700",
-    bg: "bg-amber-50",
-    border: "border-amber-200",
-    label: "Avís",
-    icon: AlertTriangle,
-    dot: "bg-amber-400",
-    markerColor: "#d97706",
-  },
-  offline: {
-    color: "text-red-700",
-    bg: "bg-red-50",
-    border: "border-red-200",
-    label: "Fora de línia",
-    icon: WifiOff,
-    dot: "bg-red-500",
-    markerColor: "#dc2626",
-  },
-  maintenance: {
-    color: "text-indigo-700",
-    bg: "bg-indigo-50",
-    border: "border-indigo-200",
-    label: "Manteniment",
-    icon: Wrench,
-    dot: "bg-indigo-400",
-    markerColor: "#6366f1",
-  },
-};
-
-// ─── Side panel ────────────────────────────────────────────────────────────────
-
-function StopPanel({ stop, onClose, tick }: { stop: BusStop; onClose: () => void; tick: number }) {
-  const cfg = statusConfig[stop.status];
-  const StatusIcon = cfg.icon;
-  const { navigate } = useNav();
-  const profile = profileFor(stop.id);
-  const seed = Number(stop.id.slice(-3));
-  const waiting = waitingAt(stop.id, tick);
-  const offline = stop.status === "offline";
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, transform: "translateX(24px)" }}
-      animate={{ opacity: 1, transform: "translateX(0px)" }}
-      exit={{ opacity: 0, transform: "translateX(24px)", transition: { duration: 0.15 } }}
-      transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
-      className="absolute top-0 right-0 bottom-0 w-full sm:w-80 bg-white border-l border-slate-200 shadow-xl z-[1000] flex flex-col overflow-y-auto"
-      role="dialog"
-      aria-label={`Detall de ${stop.name}`}
-    >
-      {/* Header */}
-      <div className="bg-etra px-5 py-4 flex items-start justify-between shrink-0">
-        <div>
-          <p className="text-blue-200 text-xs font-semibold mb-0.5">
-            {stop.displayId} · {stop.code}
-          </p>
-          <h3 className="text-white font-extrabold text-lg leading-tight">
-            {stop.name}
-          </h3>
-          <p className="text-blue-200 text-xs mt-1">{stop.location}</p>
-        </div>
-        <button
-          onClick={onClose}
-          aria-label="Tancar el detall"
-          className="press w-10 h-10 flex items-center justify-center rounded-lg bg-white/15 hover:bg-white/25"
-        >
-          <X className="w-4 h-4 text-white" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="flex-1 p-5 space-y-4">
-        {/* Status */}
-        <div
-          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ${cfg.bg} ${cfg.border} border text-sm font-bold ${cfg.color}`}
-        >
-          <StatusIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          {cfg.label}
-        </div>
-
-        {/* Live sensors */}
-        <div className="rounded-xl border border-slate-200 p-3">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-bold text-slate-600">Sensors ara</p>
-            {waiting !== null && !offline && <SimTag>Pilot</SimTag>}
-          </div>
-          {offline ? (
-            <p className="text-sm text-slate-600">Sense lectures: la pantalla no respon.</p>
-          ) : (
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div>
-                <Thermometer className="w-4 h-4 mx-auto text-slate-500" aria-hidden="true" />
-                <p className="text-base font-extrabold text-slate-900">
-                  <AnimatedNumber value={drift(stop.temperature, 0.6, seed, tick)} decimals={1} />°
-                </p>
-                <p className="text-[11px] text-slate-500">Temp.</p>
-              </div>
-              <div>
-                <Droplets className="w-4 h-4 mx-auto text-slate-500" aria-hidden="true" />
-                <p className="text-base font-extrabold text-slate-900">
-                  <AnimatedNumber value={drift(profile.humidity, 2, seed + 50, tick)} />%
-                </p>
-                <p className="text-[11px] text-slate-500">Humitat</p>
-              </div>
-              <div>
-                <Users className="w-4 h-4 mx-auto text-slate-500" aria-hidden="true" />
-                <p className="text-base font-extrabold text-slate-900">
-                  {waiting !== null ? <AnimatedNumber value={waiting} /> : <span className="text-slate-400">–</span>}
-                </p>
-                <p className="text-[11px] text-slate-500">{waiting !== null ? "Esperant" : "Sense càmera"}</p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Metrics */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-slate-50 rounded-xl p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <RefreshCw className="w-3 h-3 text-slate-400" />
-              <p className="text-xs text-slate-500">Última sync</p>
-            </div>
-            <p className="text-sm font-semibold text-slate-800">
-              {stop.lastSync}
-            </p>
-          </div>
-          <div className="bg-slate-50 rounded-xl p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <Signal className="w-3 h-3 text-slate-400" />
-              <p className="text-xs text-slate-500">Senyal</p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${
-                    stop.signal > 70
-                      ? "bg-green-500"
-                      : stop.signal > 40
-                      ? "bg-amber-400"
-                      : "bg-red-500"
-                  }`}
-                  style={{ width: `${stop.signal}%` }}
-                />
-              </div>
-              <span className="text-xs font-semibold text-slate-700">
-                {stop.signal}%
-              </span>
-            </div>
-          </div>
-          <div className="bg-slate-50 rounded-xl p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <Zap className="w-3 h-3 text-slate-400" />
-              <p className="text-xs text-slate-500">Alimentació</p>
-            </div>
-            <p className="text-sm font-semibold text-slate-800">
-              {stop.powerSource === "mains"
-                ? "Xarxa elèctrica"
-                : stop.powerSource === "solar"
-                ? "Solar"
-                : "Bateria"}
-            </p>
-          </div>
-          <div className="bg-slate-50 rounded-xl p-3">
-            <div className="flex items-center gap-1.5 mb-1">
-              <Battery className="w-3 h-3 text-slate-400" />
-              <p className="text-xs text-slate-500">Bateria</p>
-            </div>
-            <p className="text-sm font-semibold text-slate-800">
-              {stop.battery !== null ? `${stop.battery}%` : "No en té (xarxa)"}
-            </p>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="bg-blue-50 rounded-xl p-3 border border-blue-100">
-          <p className="text-xs text-blue-600 font-medium mb-1">
-            Contingut actual
-          </p>
-          <p className="text-sm text-blue-900">
-            {stop.currentContent || "Sense contingut actiu"}
-          </p>
-        </div>
-
-        {/* Lines */}
-        {stop.lines.length > 0 && (
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
-              Línies en servei
-            </p>
-            <div className="space-y-1.5">
-              {stop.lines.map((line, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-white bg-[#002E5F] px-1.5 py-0.5 rounded min-w-[2rem] text-center">
-                      {line.line}
-                    </span>
-                    <span className="text-sm text-slate-700">
-                      {line.destination}
-                    </span>
-                  </div>
-                  <span className="text-xs font-semibold text-[#002E5F] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
-                    {line.minutes} min
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Campaign */}
-        {stop.campaign && (
-          <div className="bg-indigo-50 rounded-xl p-3 border border-indigo-100">
-            <p className="text-xs text-indigo-600 font-medium mb-0.5">
-              Campanya activa
-            </p>
-            <p className="text-sm text-indigo-900">{stop.campaign}</p>
-          </div>
-        )}
-
-        {/* Incident */}
-        {stop.incident && (
-          <div className="bg-red-50 rounded-xl p-3 border border-red-100">
-            <p className="text-xs text-red-600 font-medium mb-0.5">
-              Incidència
-            </p>
-            <p className="text-sm text-red-900">{stop.incident}</p>
-          </div>
-        )}
-
-        <div className="text-xs text-slate-400 flex gap-3">
-          <span>Firmware: {stop.firmware}</span>
-          <span>Àrea: {stop.area}</span>
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="p-4 border-t border-slate-100 space-y-2 shrink-0">
-        <button
-          onClick={() => navigate("content")}
-          className="press w-full h-11 flex items-center justify-center gap-2 bg-etra text-white rounded-lg text-sm font-bold hover:bg-etra-dark"
-        >
-          <FileEdit className="w-4 h-4" aria-hidden="true" />
-          Publicar contingut aquí
-        </button>
-        <button
-          onClick={() => navigate("smart", stop.id)}
-          className="press w-full h-11 flex items-center justify-center gap-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-bold hover:bg-slate-50"
-        >
-          <Activity className="w-4 h-4" aria-hidden="true" />
-          Sensors de la parada
-        </button>
-      </div>
-    </motion.div>
-  );
-}
-
-// ─── Leaflet map (dynamically imported, no SSR) ────────────────────────────────
-
-const LeafletMap = dynamic(() => import("@/components/LeafletMap"), {
+const StopMap = dynamic(() => import("@/components/StopMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-[#EDF2F7]">
-      <div className="flex flex-col items-center gap-3" role="status">
-        <div className="w-8 h-8 border-2 border-[#002E5F] border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-slate-600">Carregant el mapa de parades…</p>
-      </div>
+    <div className="absolute inset-0 flex items-center justify-center bg-[#f5f7fa]" role="status">
+      <p className="text-sm text-slate-600">Carregant el mapa de parades…</p>
     </div>
   ),
 });
 
-// ─── Filter bar ────────────────────────────────────────────────────────────────
-
-const filters: { status: StopStatus | "all"; label: string }[] = [
-  { status: "all", label: "Totes" },
-  { status: "online", label: "En línia" },
-  { status: "warning", label: "Avís" },
-  { status: "offline", label: "Fora de línia" },
-  { status: "maintenance", label: "Manteniment" },
+const layers: { id: MapLayer; label: string; short: string }[] = [
+  { id: "status", label: "Estat", short: "Estat" },
+  { id: "people", label: "Persones esperant", short: "Persones" },
+  { id: "temp", label: "Temperatura", short: "Temp." },
 ];
 
-// ─── Main component ────────────────────────────────────────────────────────────
-
-const layers: { id: MapLayer; label: string }[] = [
-  { id: "status", label: "Estat del dispositiu" },
-  { id: "people", label: "Persones esperant" },
-  { id: "temp", label: "Temperatura" },
+const filters: { id: StopStatus | "all"; label: string }[] = [
+  { id: "all", label: "Totes" },
+  { id: "online", label: "En línia" },
+  { id: "warning", label: "Avís" },
+  { id: "offline", label: "Fora de línia" },
+  { id: "maintenance", label: "Manteniment" },
 ];
+
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(true);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setDesktop(mq.matches);
+    const first = setTimeout(update, 0);
+    mq.addEventListener("change", update);
+    return () => {
+      clearTimeout(first);
+      mq.removeEventListener("change", update);
+    };
+  }, []);
+  return desktop;
+}
 
 export default function MapView() {
   const { stopId } = useNav();
-  const [picked, setSelected] = useState<BusStop | null>(
-    () => busStops.find((s) => s.id === stopId) ?? null
-  );
-  const [filter, setFilter] = useState<StopStatus | "all">("all");
-  const [layer, setLayer] = useState<MapLayer>("status");
   const tick = useTick(3000);
+  const desktop = useIsDesktop();
+  const [selectedId, setSelectedId] = useState<string | null>(stopId);
+  const [filter, setFilter] = useState<StopStatus | "all">("all");
+  const [query, setQuery] = useState("");
+  const [layer, setLayer] = useState<MapLayer>("status");
+  const [listOpen, setListOpen] = useState(false);
+  const [reset, setReset] = useState(0);
 
-  // Labels for the sensor layers; null = the stop has no such sensor or is not reporting
-  // The status layer does not change over time, so it ignores the tick (keeps the ring animation steady)
+  const q = query.trim().toLowerCase();
+  const visible = busStops.filter(
+    (s) =>
+      (filter === "all" || s.status === filter) &&
+      (!q || `${s.name} ${s.municipality} ${s.code}`.toLowerCase().includes(q))
+  );
+  const selected = busStops.find((s) => s.id === selectedId) ?? null;
+  const count = (st: StopStatus) => busStops.filter((s) => s.status === st).length;
+
+  // Sensor layers change with time; the status layer does not, so it ignores the tick
   const layerTick = layer === "status" ? 0 : tick;
   const values = useMemo(() => {
     const out: Record<string, string | null> = {};
@@ -369,135 +84,265 @@ export default function MapView() {
     return out;
   }, [layer, layerTick]);
 
-  const visible =
-    filter === "all" ? busStops : busStops.filter((s) => s.status === filter);
+  const LIST_W = 320;
+  const PANEL_W = 400;
+  const leftInset = desktop ? LIST_W + 24 : 0;
+  const rightInset = desktop && selected ? PANEL_W + 24 : 0;
 
-  const counts = {
-    online: busStops.filter((s) => s.status === "online").length,
-    warning: busStops.filter((s) => s.status === "warning").length,
-    offline: busStops.filter((s) => s.status === "offline").length,
-    maintenance: busStops.filter((s) => s.status === "maintenance").length,
-  };
-
-  // A stop hidden by the filter is not shown as selected
-  const selected = picked && (filter === "all" || picked.status === filter) ? picked : null;
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-        {/* Layer: what the markers show */}
-        <div role="group" aria-label="Capa del mapa" className="inline-flex self-start rounded-lg border border-slate-300 bg-white p-1">
-          {layers.map((l) => (
+  const list = (
+    <div className="flex flex-col h-full">
+      <div className="p-3 border-b border-slate-100 space-y-2.5">
+        <div className="relative">
+          <label htmlFor="stop-search" className="sr-only">Cerca una parada</label>
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
+          <input
+            id="stop-search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cerca per nom, municipi o codi"
+            className="w-full h-10 rounded-lg border border-slate-300 bg-white pl-9 pr-9 text-sm text-slate-800 placeholder:text-slate-500"
+          />
+          {query && (
             <button
-              key={l.id}
-              onClick={() => setLayer(l.id)}
-              aria-pressed={layer === l.id}
-              className={`relative h-9 px-3 rounded-md text-sm font-bold transition-colors ${
-                layer === l.id ? "text-white" : "text-slate-600 hover:text-etra"
-              }`}
+              onClick={() => setQuery("")}
+              aria-label="Esborrar la cerca"
+              className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md hover:bg-slate-100"
             >
-              {layer === l.id && (
-                <motion.span
-                  layoutId="map-layer"
-                  className="absolute inset-0 rounded-md bg-etra"
-                  transition={{ type: "spring", duration: 0.3, bounce: 0.1 }}
-                />
-              )}
-              <span className="relative">{l.label}</span>
+              <X className="w-4 h-4 text-slate-500" aria-hidden="true" />
             </button>
-          ))}
+          )}
         </div>
-
-        {/* Status filter */}
-        <div className="flex items-center gap-1.5 flex-wrap lg:ml-auto" role="group" aria-label="Filtrar per estat">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar per estat">
           {filters.map((f) => (
             <button
-              key={f.status}
-              onClick={() => setFilter(f.status)}
-              aria-pressed={filter === f.status}
-              className={`press h-9 px-3 rounded-lg text-sm font-semibold border ${
-                filter === f.status
-                  ? "bg-blue-50 text-etra border-blue-200"
-                  : "bg-white text-slate-600 border-slate-200 hover:border-blue-200 hover:text-etra"
+              key={f.id}
+              onClick={() => setFilter(f.id)}
+              aria-pressed={filter === f.id}
+              className={`press h-8 px-2.5 rounded-md text-xs font-bold border inline-flex items-center gap-1.5 ${
+                filter === f.id ? "bg-etra text-white border-etra" : "bg-white text-slate-700 border-slate-200 hover:border-blue-300"
               }`}
             >
-              {f.label}
-              {f.status !== "all" && (
-                <span className="ml-1 tabular-nums text-slate-500">
-                  {counts[f.status as StopStatus]}
-                </span>
+              {f.id !== "all" && (
+                <span className="w-2 h-2 rounded-full" style={{ background: statusMeta[f.id].dot }} aria-hidden="true" />
               )}
+              {f.label}
+              <span className={filter === f.id ? "text-blue-200" : "text-slate-500"}>
+                {f.id === "all" ? busStops.length : count(f.id)}
+              </span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* Map container */}
-      <div
-        className="etra-map bg-white rounded-2xl border border-slate-200 overflow-hidden relative"
-        style={{ height: "calc(100vh - 230px)", minHeight: 460 }}
-      >
-        <LeafletMap
-          stops={visible}
-          selected={selected}
-          onSelect={setSelected}
-          layer={layer}
-          values={values}
-        />
-
+      <ul className="flex-1 overflow-y-auto p-2 space-y-1" aria-label="Parades">
         {visible.length === 0 && (
-          <div className="absolute inset-0 z-[998] flex items-center justify-center pointer-events-none">
-            <p className="bg-white rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 shadow-sm pointer-events-auto">
-              Cap parada en aquest estat.{" "}
-              <button onClick={() => setFilter("all")} className="font-bold text-etra underline">
-                Mostrar-les totes
+          <li className="p-4 text-sm text-slate-700">
+            Cap parada coincideix amb la cerca.{" "}
+            <button
+              onClick={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+              className="font-bold text-etra underline"
+            >
+              Mostrar-les totes
+            </button>
+          </li>
+        )}
+        {visible.map((s) => {
+          const sel = s.id === selectedId;
+          const offline = s.status === "offline";
+          const temp = drift(s.temperature, 0.6, Number(s.id.slice(-3)), tick);
+          const people = waitingAt(s.id, tick);
+          return (
+            <li key={s.id}>
+              <button
+                onClick={() => {
+                  setSelectedId(s.id);
+                  setListOpen(false);
+                }}
+                aria-current={sel ? "true" : undefined}
+                className={`w-full text-left rounded-lg px-3 py-2.5 flex items-center gap-3 transition-colors ${
+                  sel ? "bg-blue-50 ring-1 ring-blue-200" : "hover:bg-slate-50"
+                }`}
+              >
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: statusMeta[s.status].dot }} aria-hidden="true" />
+                <span className="flex-1 min-w-0">
+                  <span className={`block text-sm truncate ${sel ? "font-extrabold text-etra" : "font-bold text-slate-800"}`}>{s.name}</span>
+                  <span className="block text-xs text-slate-500 truncate">
+                    {statusMeta[s.status].label} · {s.municipality}
+                  </span>
+                </span>
+                <span className="flex flex-col items-end gap-0.5 text-xs font-bold text-slate-700 tabular-nums shrink-0">
+                  {offline ? (
+                    <span className="text-slate-400">sense dades</span>
+                  ) : (
+                    <>
+                      <span className="inline-flex items-center gap-1">
+                        <Thermometer className="w-3 h-3 text-slate-400" aria-hidden="true" />
+                        {temp.toFixed(0)}°
+                      </span>
+                      {people !== null && (
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="w-3 h-3 text-slate-400" aria-hidden="true" />
+                          {people}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </span>
               </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="p-2 border-t border-slate-100">
+        <button
+          onClick={() => {
+            setSelectedId(null);
+            setReset((r) => r + 1);
+            setListOpen(false);
+          }}
+          className="press w-full h-10 rounded-lg text-sm font-bold text-etra hover:bg-blue-50 inline-flex items-center justify-center gap-2"
+        >
+          <Maximize2 className="w-4 h-4" aria-hidden="true" />
+          Veure tota la xarxa
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className="relative rounded-2xl border border-slate-200 overflow-hidden bg-[#f5f7fa]"
+      style={{ height: "calc(100vh - 140px)", minHeight: 540 }}
+    >
+      <StopMap
+        stops={visible}
+        allStops={busStops}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        layer={layer}
+        values={values}
+        leftInset={leftInset}
+        rightInset={rightInset}
+        resetSignal={reset}
+      />
+
+      {/* Stop list: floating panel on desktop, sheet on mobile */}
+      {desktop ? (
+        <aside
+          className="absolute top-3 left-3 bottom-3 z-10 bg-white/95 backdrop-blur rounded-xl border border-slate-200 shadow-lg overflow-hidden"
+          style={{ width: LIST_W }}
+          aria-label="Llista de parades"
+        >
+          {list}
+        </aside>
+      ) : (
+        <>
+          <button
+            onClick={() => setListOpen(true)}
+            className="press absolute top-3 left-3 z-10 h-10 px-3 rounded-lg bg-white border border-slate-200 shadow text-sm font-bold text-slate-800 inline-flex items-center gap-2"
+          >
+            <List className="w-4 h-4" aria-hidden="true" />
+            Parades ({visible.length})
+          </button>
+          <AnimatePresence>
+            {listOpen && (
+              <motion.aside
+                initial={{ opacity: 0, transform: "translateY(12px)" }}
+                animate={{ opacity: 1, transform: "translateY(0px)" }}
+                exit={{ opacity: 0, transform: "translateY(12px)", transition: { duration: 0.15 } }}
+                transition={{ duration: 0.25, ease: EASE_OUT }}
+                className="absolute inset-0 z-30 bg-white flex flex-col"
+                aria-label="Llista de parades"
+              >
+                <div className="flex items-center justify-between px-3 pt-3">
+                  <p className="font-extrabold text-slate-900">Parades</p>
+                  <button
+                    onClick={() => setListOpen(false)}
+                    aria-label="Tancar la llista"
+                    className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-slate-100"
+                  >
+                    <X className="w-5 h-5 text-slate-600" aria-hidden="true" />
+                  </button>
+                </div>
+                {list}
+              </motion.aside>
+            )}
+          </AnimatePresence>
+        </>
+      )}
+
+      {/* Layer switch */}
+      <div
+        role="group"
+        aria-label="Què mostren els marcadors"
+        className="absolute z-10 top-3 inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow"
+        style={{ left: desktop ? LIST_W + 24 : undefined, right: desktop ? undefined : 12 }}
+      >
+        {layers.map((l) => (
+          <button
+            key={l.id}
+            onClick={() => setLayer(l.id)}
+            aria-pressed={layer === l.id}
+            className={`relative h-8 px-3 rounded-md text-sm font-bold transition-colors ${
+              layer === l.id ? "text-white" : "text-slate-600 hover:text-etra"
+            }`}
+          >
+            {layer === l.id && (
+              <motion.span layoutId="map-layer" className="absolute inset-0 rounded-md bg-etra" transition={{ type: "spring", duration: 0.3, bounce: 0.1 }} />
+            )}
+            <span className="relative">{desktop && !selected ? l.label : l.short}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Legend follows the active layer */}
+      <div
+        className="absolute z-10 bottom-3 bg-white rounded-xl border border-slate-200 shadow px-3 py-2.5 max-w-[15rem]"
+        style={{ left: desktop ? LIST_W + 24 : 12 }}
+      >
+        {layer === "status" ? (
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
+            {(Object.keys(statusMeta) as StopStatus[]).map((s) => (
+              <li key={s} className="flex items-center gap-1.5 text-xs text-slate-700">
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: statusMeta[s].dot }} aria-hidden="true" />
+                {statusMeta[s].label}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="space-y-1 text-xs text-slate-700">
+            <p>{layer === "people" ? "Recompte de la càmera, cada 3 s." : "Sensor integrat a cada pantalla."}</p>
+            <p className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-slate-400" aria-hidden="true" />
+              {layer === "people" ? "Sense càmera o fora de línia" : "Fora de línia"}
             </p>
+            {layer === "people" && <SimTag>Pilot simulat</SimTag>}
           </div>
         )}
-
-        {/* Side panel */}
-        <AnimatePresence>
-          {selected && (
-            <StopPanel stop={selected} tick={tick} onClose={() => setSelected(null)} />
-          )}
-        </AnimatePresence>
-
-        {/* Legend follows the active layer */}
-        <div className="absolute bottom-4 left-4 bg-white rounded-xl border border-slate-200 p-3 shadow-sm z-[999] max-w-[14rem]">
-          <p className="text-xs font-bold text-slate-700 mb-2">
-            {layers.find((l) => l.id === layer)?.label}
-          </p>
-          {layer === "status" ? (
-            (["online", "warning", "offline", "maintenance"] as StopStatus[]).map((s) => {
-              const cfg = statusConfig[s];
-              return (
-                <div key={s} className="flex items-center gap-2 mb-1 last:mb-0">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: cfg.markerColor }} />
-                  <span className="text-xs text-slate-700">{cfg.label}</span>
-                </div>
-              );
-            })
-          ) : layer === "people" ? (
-            <div className="space-y-1">
-              <p className="text-xs text-slate-700">Recompte de la càmera, cada 3 s.</p>
-              <p className="text-xs text-slate-700 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0" aria-hidden="true" />
-                Sense càmera o fora de línia
-              </p>
-              <SimTag>Pilot simulat</SimTag>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              <p className="text-xs text-slate-700">Sensor integrat a cada pantalla.</p>
-              <p className="text-xs text-slate-700 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0" aria-hidden="true" />
-                Fora de línia
-              </p>
-            </div>
-          )}
-        </div>
       </div>
+
+      {/* Stop file: sensors, screen, device, incidents */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            key="detail"
+            initial={{ opacity: 0, transform: "translateX(24px)" }}
+            animate={{ opacity: 1, transform: "translateX(0px)" }}
+            exit={{ opacity: 0, transform: "translateX(24px)", transition: { duration: 0.15 } }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
+            className="absolute z-20 inset-0 md:inset-auto md:top-3 md:right-3 md:bottom-3 md:rounded-xl overflow-hidden border border-slate-200 shadow-xl"
+            style={desktop ? { width: PANEL_W } : undefined}
+            role="dialog"
+            aria-label={`Fitxa de ${selected.name}`}
+          >
+            <StopDetail key={selected.id} stop={selected} tick={tick} context="map" onClose={() => setSelectedId(null)} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

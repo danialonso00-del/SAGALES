@@ -4,7 +4,6 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Thermometer,
-  Droplets,
   Camera,
   Wind,
   Volume2,
@@ -12,25 +11,17 @@ import {
   Bluetooth,
   Bus,
   Users,
-  ShieldAlert,
   Hammer,
   Moon,
-  WifiOff,
+  Droplets,
   Lock,
+  ArrowRight,
 } from "lucide-react";
 import { busStops } from "@/lib/mockData";
-import {
-  ModuleId,
-  ModuleState,
-  SafetyEventKind,
-  drift,
-  hash,
-  moduleCatalog,
-  profileFor,
-  series,
-  waitingAt,
-} from "@/lib/smartStop";
-import { AnimatedNumber, EASE_OUT, SimTag, Sparkline, useNav, useTick } from "@/components/live";
+import { ModuleId, SafetyEventKind, hash, moduleCatalog, profileFor } from "@/lib/smartStop";
+import { EASE_OUT, SimTag, useNav, useNow, useTick } from "@/components/live";
+import { SensorTile, readingsFor } from "@/components/stop/sensors";
+import { statusMeta } from "@/components/stop/StopDetail";
 
 const moduleIcons: Record<ModuleId, React.ElementType> = {
   climate: Thermometer,
@@ -41,95 +32,163 @@ const moduleIcons: Record<ModuleId, React.ElementType> = {
   beacon: Bluetooth,
 };
 
-const stateBadge: Record<ModuleState | "none", { label: string; cls: string }> = {
-  installed: { label: "Instal·lat", cls: "bg-green-50 text-green-800 border-green-200" },
-  pilot: { label: "Pilot (simulat)", cls: "bg-blue-50 text-etra border-blue-200" },
-  proposed: { label: "Proposat", cls: "bg-white text-slate-600 border-dashed border-slate-300" },
-  none: { label: "No inclòs", cls: "bg-white text-slate-500 border-slate-200" },
-};
-
 const eventIcons: Record<SafetyEventKind, { icon: React.ElementType; cls: string }> = {
-  crowd: { icon: Users, cls: "text-amber-700 bg-amber-50" },
-  "alone-night": { icon: Moon, cls: "text-indigo-700 bg-indigo-50" },
-  vandalism: { icon: Hammer, cls: "text-red-700 bg-red-50" },
+  crowd: { icon: Users, cls: "text-amber-800 bg-amber-50" },
+  "alone-night": { icon: Moon, cls: "text-indigo-800 bg-indigo-50" },
+  vandalism: { icon: Hammer, cls: "text-red-800 bg-red-50" },
   "bus-pass": { icon: Bus, cls: "text-etra bg-blue-50" },
-  sos: { icon: LifeBuoy, cls: "text-red-700 bg-red-50" },
+  sos: { icon: LifeBuoy, cls: "text-red-800 bg-red-50" },
 };
 
-type Scenario = "now" | "peak" | "night";
+// ─── Occupancy by hour (camera) ───────────────────────────────────────────────
 
-// ─── Anonymised camera view ───────────────────────────────────────────────────
-// What leaves the stop is positions and counts. Drawn as a plan, never as video.
+const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06:00 to 23:00
 
-function OccupancyPlan({ count, capacity, tick, scenario }: { count: number; capacity: number; tick: number; scenario: Scenario }) {
-  const night = scenario === "night";
-  const people = Array.from({ length: count }, (_, i) => {
-    // Each person keeps an anchor and shuffles a little every tick
-    // Waiting area: under the roof, left of the e-paper screen
-    const ax = 40 + hash(i * 13 + 1) * 170;
-    const ay = 40 + hash(i * 29 + 2) * 46;
-    const jx = (hash(i * 7 + tick * 3) - 0.5) * 10;
-    const jy = (hash(i * 11 + tick * 5) - 0.5) * 6;
-    return { id: i, x: ax + jx, y: ay + jy };
-  });
-  const busVisible = tick % 5 === 0;
+function occupancyAt(stopId: string, hour: number, capacity: number) {
+  const seed = Number(stopId.slice(-3));
+  const morning = Math.exp(-((hour - 8) ** 2) / 2);
+  const evening = 0.7 * Math.exp(-((hour - 18) ** 2) / 3);
+  const base = 0.12 + 0.75 * morning + evening + 0.08 * hash(hour * 31 + seed);
+  return Math.min(capacity, Math.round(base * capacity));
+}
+
+function OccupancyChart({ stopId, capacity }: { stopId: string; capacity: number }) {
+  const now = useNow(60000);
+  const current = now ? now.getHours() : 12;
+  const values = HOURS.map((h) => occupancyAt(stopId, h, capacity));
+  const peakIdx = values.indexOf(Math.max(...values));
 
   return (
-    <svg viewBox="0 0 320 160" className="w-full h-auto rounded-xl" role="img" aria-label={`Vista anonimitzada: ${count} persones esperant`}>
-      <rect width="320" height="160" fill={night ? "#0b1f3a" : "#f1f5f9"} style={{ transition: "fill 400ms ease" }} />
-      {/* Shelter roof and back wall */}
-      <rect x="24" y="16" width="272" height="10" rx="3" fill={night ? "#1e3a5f" : "#cbd5e1"} />
-      {/* Lighting: full when someone waits alone at night */}
-      <motion.rect
-        x="24" y="26" width="272" height="72"
-        fill="#fde68a"
-        animate={{ opacity: night ? (count > 0 ? 0.28 : 0.08) : 0 }}
-        transition={{ duration: 0.5 }}
-      />
-      <rect x="40" y="88" width="120" height="6" rx="2" fill={night ? "#334155" : "#94a3b8"} />
-      {/* E-paper screen */}
-      <rect x="230" y="30" width="44" height="30" rx="3" fill={night ? "#e2e8f0" : "#ffffff"} stroke="#002E5F" strokeWidth="1.5" />
-      <text x="252" y="49" textAnchor="middle" fontSize="8" fontWeight="700" fill="#002E5F">e-paper</text>
-      {/* Curb and road */}
-      <rect x="0" y="104" width="320" height="4" fill={night ? "#475569" : "#94a3b8"} />
-      <rect x="0" y="108" width="320" height="52" fill={night ? "#111827" : "#e2e8f0"} />
-      <line x1="0" y1="134" x2="320" y2="134" stroke={night ? "#475569" : "#ffffff"} strokeWidth="2" strokeDasharray="12 10" />
-
-      <AnimatePresence>
-        {busVisible && (
-          <motion.g
-            key={`bus-${tick}`}
-            initial={{ x: -90 }}
-            animate={{ x: 330 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 2.6, ease: [0.45, 0, 0.55, 1] }}
-          >
-            <rect x="0" y="112" width="80" height="20" rx="4" fill="#002E5F" />
-            <rect x="6" y="116" width="54" height="7" rx="1" fill="#bdd2e8" />
-            <text x="70" y="126" textAnchor="middle" fontSize="7" fontWeight="800" fill="#ffffff">e13</text>
-          </motion.g>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {people.map((p) => (
-          <motion.g
-            key={p.id}
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1, x: p.x, y: p.y }}
-            exit={{ opacity: 0, scale: 0.6 }}
-            transition={{ duration: 0.8, ease: EASE_OUT }}
-          >
-            <circle r="9" fill={night ? "#fbbf24" : "#0B4A8F"} opacity="0.15" />
-            <circle r="4.5" fill={night ? "#fbbf24" : "#0B4A8F"} />
-          </motion.g>
+    <div>
+      <p className="text-sm text-slate-700">
+        Pic a les <span className="font-extrabold text-slate-900">{String(HOURS[peakIdx]).padStart(2, "0")}:00</span> amb{" "}
+        <span className="font-extrabold text-slate-900">{values[peakIdx]}</span> persones de {capacity} places.
+      </p>
+      <div className="mt-4 relative h-44" role="img" aria-label={`Ocupació per hores. Pic a les ${HOURS[peakIdx]}:00 amb ${values[peakIdx]} persones.`}>
+        {/* Capacity line */}
+        <div className="absolute inset-x-0 top-0 border-t border-dashed border-slate-300" aria-hidden="true">
+          <span className="absolute right-0 -top-5 text-[11px] font-semibold text-slate-500">aforament {capacity}</span>
+        </div>
+        <div className="absolute inset-0 flex items-end gap-1">
+          {HOURS.map((h, i) => {
+            const future = h > current;
+            const isNow = h === current;
+            const pct = (values[i] / capacity) * 100;
+            return (
+              <div key={h} className="flex-1 h-full flex flex-col justify-end" title={`${h}:00 · ${values[i]} persones${future ? " (previsió)" : ""}`}>
+                <motion.div
+                  initial={{ height: 0 }}
+                  animate={{ height: `${pct}%` }}
+                  transition={{ duration: 0.55, delay: i * 0.025, ease: EASE_OUT }}
+                  className={`rounded-t-[4px] ${
+                    isNow
+                      ? "bg-etra"
+                      : future
+                      ? "bg-white border border-dashed border-slate-400"
+                      : pct > 80
+                      ? "bg-amber-500"
+                      : "bg-blue-300"
+                  }`}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="mt-1.5 flex gap-1 text-[11px] text-slate-500 tabular-nums" aria-hidden="true">
+        {HOURS.map((h) => (
+          <span key={h} className={`flex-1 text-center ${h === current ? "font-extrabold text-etra" : ""}`}>
+            {h % 3 === 0 || h === current ? h : ""}
+          </span>
         ))}
-      </AnimatePresence>
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+        <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-blue-300" aria-hidden="true" />Mesurat</li>
+        <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-etra" aria-hidden="true" />Ara</li>
+        <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-amber-500" aria-hidden="true" />Més del 80%</li>
+        <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm border border-dashed border-slate-400" aria-hidden="true" />Previsió</li>
+      </ul>
+    </div>
+  );
+}
 
-      <text x="296" y="152" textAnchor="end" fontSize="8" fill={night ? "#cbd5e1" : "#475569"}>
-        aforament {capacity}
-      </text>
-    </svg>
+// ─── Automatic rules ──────────────────────────────────────────────────────────
+
+interface Rule {
+  id: string;
+  needs: ModuleId;
+  icon: React.ElementType;
+  when: string;
+  then: string;
+  lastKind?: SafetyEventKind;
+}
+
+const rules: Rule[] = [
+  { id: "night", needs: "camera", icon: Moon, when: "Una persona espera sola entre les 22:00 i les 6:00", then: "La marquesina puja la llum al 100% i el centre de control rep un avís", lastKind: "alone-night" },
+  { id: "crowd", needs: "camera", icon: Users, when: "L'ocupació supera el 80% de l'aforament", then: "Explotació rep una proposta de reforç de la línia", lastKind: "crowd" },
+  { id: "vandal", needs: "camera", icon: Hammer, when: "Es detecta un impacte al vidre o una pintada", then: "Es crea una ordre de treball amb una imatge fixa de l'incident", lastKind: "vandalism" },
+  { id: "bus", needs: "camera", icon: Bus, when: "Passa un autobús per davant de la parada", then: "S'envia l'hora de pas real al sistema d'ajuda a l'explotació", lastKind: "bus-pass" },
+  { id: "sos", needs: "sos", icon: LifeBuoy, when: "Algú prem el botó d'ajuda", then: "Truca al centre de control i obre la càmera per donar context", lastKind: "sos" },
+  { id: "cond", needs: "climate", icon: Droplets, when: "Humitat per sobre del 75% amb menys de 20 °C", then: "Manteniment rep un avís de risc de condensació a la pantalla" },
+];
+
+function RuleList({ stopId }: { stopId: string }) {
+  const p = profileFor(stopId);
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const toggle = (id: string) =>
+    setOff((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  return (
+    <ul className="space-y-2.5">
+      {rules.map((r) => {
+        const available = p.modules[r.needs] === "installed" || p.modules[r.needs] === "pilot";
+        const on = available && !off.has(r.id);
+        const last = r.lastKind ? p.events?.find((e) => e.kind === r.lastKind) : undefined;
+        const Icon = r.icon;
+        return (
+          <li key={r.id} className={`rounded-xl border p-3 flex gap-3 ${available ? "border-slate-200 bg-white" : "border-dashed border-slate-300 bg-slate-50/60"}`}>
+            <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${on ? "bg-blue-50 text-etra" : "bg-slate-100 text-slate-400"}`}>
+              <Icon className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-slate-800">
+                <span className="font-bold">Si</span> {r.when.charAt(0).toLowerCase() + r.when.slice(1)}
+              </p>
+              <p className="text-sm text-slate-700 flex gap-1">
+                <ArrowRight className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />
+                {r.then}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {!available
+                  ? `Requereix: ${moduleCatalog[r.needs].name.toLowerCase()}`
+                  : last
+                  ? `Última vegada: ${last.time.toLowerCase()}`
+                  : "No s'ha activat avui"}
+              </p>
+            </div>
+            {available && (
+              <button
+                role="switch"
+                aria-checked={on}
+                aria-label={`${on ? "Desactivar" : "Activar"} la regla`}
+                onClick={() => toggle(r.id)}
+                className={`relative self-start mt-1 w-11 h-6 rounded-full transition-colors shrink-0 ${on ? "bg-etra" : "bg-slate-300"}`}
+              >
+                <span
+                  className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200"
+                  style={{ transform: on ? "translateX(20px)" : "translateX(0)", transitionTimingFunction: "var(--ease-out)" }}
+                />
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -169,300 +228,160 @@ const useCases: { group: string; items: { title: string; text: string; needs: Mo
 export default function SmartStop() {
   const { stopId, navigate } = useNav();
   const [selectedId, setSelectedId] = useState(stopId ?? "stop-001");
-  const [scenario, setScenario] = useState<Scenario>("now");
   const tick = useTick(3000);
 
   const stop = busStops.find((s) => s.id === selectedId) ?? busStops[0];
   const profile = profileFor(stop.id);
-  const seed = Number(stop.id.slice(-3));
-  const offline = stop.status === "offline";
-
-  const temp = drift(stop.temperature, 0.6, seed, tick);
-  const hum = drift(profile.humidity, 2, seed + 50, tick);
-  const condensation = hum > 75 && temp < 20;
-
+  const readings = readingsFor(stop, tick);
+  const active = readings.filter((r) => r.state === "installed" || r.state === "pilot");
+  const missing = readings.filter((r) => !(r.state === "installed" || r.state === "pilot"));
   const hasCam = profile.modules.camera === "pilot";
-  const baseCount = waitingAt(stop.id, tick) ?? 0;
-  const capacity = profile.capacity ?? 0;
-  const count = scenario === "peak" ? Math.round(capacity * 0.9) : scenario === "night" ? 1 : baseCount;
-
+  const offline = stop.status === "offline";
   const pilotStops = busStops.filter((s) => profileFor(s.id).modules.camera === "pilot");
 
   return (
     <div className="space-y-8">
       {/* Stop picker */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <label htmlFor="stop-pick" className="text-sm font-bold text-slate-700 shrink-0">
-          Parada
-        </label>
-        <select
-          id="stop-pick"
-          value={selectedId}
-          onChange={(e) => {
-            setSelectedId(e.target.value);
-            setScenario("now");
-          }}
-          className="h-11 w-full sm:w-80 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800"
-        >
-          {busStops.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name} ({s.code}){profileFor(s.id).modules.camera === "pilot" ? " · pilot complet" : ""}
-            </option>
-          ))}
-        </select>
-        <p className="text-sm text-slate-600">
-          Pilot complet a {pilotStops.map((s) => s.name).join(", ")}.
-        </p>
+      <div role="group" aria-label="Tria una parada" className="flex flex-wrap gap-1.5">
+        {busStops.map((s) => {
+          const sel = s.id === selectedId;
+          const pilot = profileFor(s.id).modules.camera === "pilot";
+          return (
+            <button
+              key={s.id}
+              onClick={() => setSelectedId(s.id)}
+              aria-pressed={sel}
+              className={`press h-10 px-3 rounded-lg border text-sm font-bold inline-flex items-center gap-2 ${
+                sel ? "bg-etra text-white border-etra" : "bg-white text-slate-700 border-slate-200 hover:border-blue-300"
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full" style={{ background: statusMeta[s.status].dot }} aria-hidden="true" />
+              {s.name}
+              {pilot && (
+                <span className={`text-[10px] font-bold rounded px-1 ${sel ? "bg-white/20 text-white" : "bg-blue-50 text-etra"}`}>
+                  pilot
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <AnimatePresence mode="wait">
         <motion.div
           key={stop.id}
-          initial={{ opacity: 0, filter: "blur(4px)" }}
-          animate={{ opacity: 1, filter: "blur(0px)" }}
-          exit={{ opacity: 0, filter: "blur(4px)", transition: { duration: 0.12 } }}
+          initial={{ opacity: 0, transform: "translateY(6px)" }}
+          animate={{ opacity: 1, transform: "translateY(0px)" }}
+          exit={{ opacity: 0, transition: { duration: 0.1 } }}
           transition={{ duration: 0.25, ease: EASE_OUT }}
-          className="grid grid-cols-1 xl:grid-cols-5 gap-6 items-start"
+          className="space-y-6"
         >
-          {/* Camera: the hero of this screen when the stop has one */}
-          <section aria-labelledby="cam-title" className="xl:col-span-3 bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
+          {/* Sensors */}
+          <section aria-labelledby="sens-title">
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
               <div>
-                <h2 id="cam-title" className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                  <Camera className="w-5 h-5 text-etra" aria-hidden="true" />
-                  Què passa a {stop.name}
+                <h2 id="sens-title" className="text-xl font-extrabold text-slate-900">
+                  Sensors de {stop.name}
                 </h2>
-                <p className="text-sm text-slate-600">Vista anonimitzada: només posicions, mai imatge.</p>
-              </div>
-              {hasCam && <SimTag />}
-            </div>
-
-            {offline ? (
-              <div className="m-5 rounded-xl bg-red-50 border border-red-200 p-5 flex gap-3">
-                <WifiOff className="w-5 h-5 text-red-700 shrink-0" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-bold text-red-900">Sense dades: la parada està fora de línia</p>
-                  <p className="text-sm text-red-800">Última connexió {stop.lastSync.toLowerCase()}. Quan torni a connectar es recuperaran les lectures.</p>
-                  <button onClick={() => navigate("maintenance")} className="press mt-3 h-10 px-3 rounded-lg bg-white border border-red-300 text-sm font-bold text-red-800 hover:bg-red-100">
-                    Veure la incidència
-                  </button>
-                </div>
-              </div>
-            ) : !hasCam ? (
-              <div className="m-5 rounded-xl border border-dashed border-slate-300 p-6 text-center">
-                <Camera className="w-8 h-8 text-slate-400 mx-auto" aria-hidden="true" />
-                <p className="mt-2 text-sm font-bold text-slate-800">Aquesta parada encara no té càmera</p>
-                <p className="text-sm text-slate-600 max-w-md mx-auto">
-                  Ara només mesura temperatura i humitat. Mira com funcionaria amb el mòdul de càmera en una parada del pilot.
+                <p className="text-sm text-slate-600">
+                  {offline
+                    ? `Sense lectures: la pantalla no respon (${stop.lastSync.toLowerCase()}).`
+                    : `${active.length} lectures actives${missing.length ? `, ${new Set(missing.map((m) => m.module)).size} mòduls encara per instal·lar` : ""}.`}
                 </p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {pilotStops.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => setSelectedId(s.id)}
-                      className="press h-10 px-3 rounded-lg bg-blue-50 text-sm font-bold text-etra hover:bg-blue-100"
-                    >
-                      {s.name}
-                    </button>
-                  ))}
-                </div>
               </div>
-            ) : (
-              <div className="p-5 space-y-4">
-                <div className="flex flex-wrap items-center gap-3 justify-between">
-                  <div role="group" aria-label="Escenari" className="inline-flex rounded-lg border border-slate-300 p-1 bg-slate-50">
-                    {([
-                      ["now", "Ara"],
-                      ["peak", "Hora punta"],
-                      ["night", "Nit"],
-                    ] as const).map(([id, label]) => (
-                      <button
-                        key={id}
-                        aria-pressed={scenario === id}
-                        onClick={() => setScenario(id)}
-                        className={`relative h-9 px-3 rounded-md text-sm font-bold transition-colors ${scenario === id ? "text-white" : "text-slate-600 hover:text-etra"}`}
-                      >
-                        {scenario === id && (
-                          <motion.span layoutId="scenario" className="absolute inset-0 rounded-md bg-etra" transition={{ type: "spring", duration: 0.3, bounce: 0.1 }} />
-                        )}
-                        <span className="relative">{label}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-sm text-slate-700">
-                    <span className="text-2xl font-extrabold text-slate-900 align-middle">
-                      <AnimatedNumber value={count} />
-                    </span>{" "}
-                    {count === 1 ? "persona esperant" : "persones esperant"}
-                  </p>
-                </div>
-
-                <OccupancyPlan count={count} capacity={capacity} tick={tick} scenario={scenario} />
-
-                <AnimatePresence mode="wait">
-                  {scenario !== "now" && (
-                    <motion.div
-                      key={scenario}
-                      initial={{ opacity: 0, transform: "translateY(4px)" }}
-                      animate={{ opacity: 1, transform: "translateY(0px)" }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.2, ease: EASE_OUT }}
-                      className={`rounded-xl p-4 flex gap-3 ${scenario === "night" ? "bg-indigo-50 border border-indigo-200" : "bg-amber-50 border border-amber-200"}`}
-                    >
-                      {scenario === "night" ? (
-                        <Moon className="w-5 h-5 text-indigo-700 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0" aria-hidden="true" />
-                      )}
-                      <p className="text-sm text-slate-800">
-                        {scenario === "night" ? (
-                          <>
-                            <span className="font-bold">Una persona sola a les 23:47.</span> La marquesina puja la llum al 100% i el centre de control rep un avís amb la ubicació.
-                          </>
-                        ) : (
-                          <>
-                            <span className="font-bold">{count} de {capacity} places ocupades.</span> Explotació rep una proposta de reforç per a la línia e13 abans que la parada es col·lapsi.
-                          </>
-                        )}
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 mb-2">Esdeveniments detectats</h3>
-                  <ul className="divide-y divide-slate-100">
-                    {(profile.events ?? []).map((ev) => {
-                      const cfg = eventIcons[ev.kind];
-                      const Icon = cfg.icon;
-                      return (
-                        <li key={ev.id} className="py-2.5 flex gap-3">
-                          <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${cfg.cls}`}>
-                            <Icon className="w-4 h-4" aria-hidden="true" />
-                          </span>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-slate-800">{ev.text}</p>
-                            <p className="text-xs text-slate-600">{ev.action}</p>
-                          </div>
-                          <span className="text-xs text-slate-500 tabular-nums whitespace-nowrap">{ev.time}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
+              <button
+                onClick={() => navigate("map", stop.id)}
+                className="press h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold text-etra hover:bg-blue-50"
+              >
+                Veure al mapa
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+              {active.map((r) => (
+                <SensorTile key={r.key} r={r} size="lg" />
+              ))}
+            </div>
+            {missing.length > 0 && (
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {missing.map((r) => (
+                  <SensorTile key={r.key} r={r} />
+                ))}
               </div>
             )}
           </section>
 
-          <div className="xl:col-span-2 space-y-4">
-            {/* Climate: the sensor that already exists */}
-            <section aria-labelledby="clim-title" className="bg-white rounded-2xl border border-slate-200 p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 id="clim-title" className="text-sm font-extrabold text-slate-900">Clima a la marquesina</h3>
-                <span className={`text-[11px] font-bold border rounded-md px-1.5 py-0.5 ${stateBadge.installed.cls}`}>Instal·lat</span>
+          <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 items-start">
+            {/* Occupancy */}
+            <section aria-labelledby="occ-title" className="xl:col-span-3 bg-white rounded-2xl border border-slate-200 p-5">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <h3 id="occ-title" className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-etra" aria-hidden="true" />
+                  Ocupació d&apos;avui per hores
+                </h3>
+                {hasCam && <SimTag />}
               </div>
-              {offline ? (
-                <p className="mt-3 text-sm text-slate-600">Sense lectures mentre la pantalla estigui fora de línia.</p>
-              ) : (
+              {hasCam && !offline ? (
                 <>
-                  <div className="mt-4 grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                        <Thermometer className="w-3.5 h-3.5" aria-hidden="true" /> Temperatura
-                      </p>
-                      <p className="text-3xl font-extrabold text-slate-900">
-                        <AnimatedNumber value={temp} decimals={1} />
-                        <span className="text-base font-bold text-slate-500">°C</span>
-                      </p>
-                      <Sparkline values={series(stop.temperature, 0.6, seed, tick)} width={130} label="Temperatura, darrers minuts" />
+                  <OccupancyChart stopId={stop.id} capacity={profile.capacity ?? 20} />
+                  {profile.events && profile.events.length > 0 && (
+                    <div className="mt-6">
+                      <h4 className="text-sm font-extrabold text-slate-900 mb-2">Esdeveniments detectats</h4>
+                      <ul className="divide-y divide-slate-100">
+                        {profile.events.map((ev) => {
+                          const cfg = eventIcons[ev.kind];
+                          const Icon = cfg.icon;
+                          return (
+                            <li key={ev.id} className="py-2.5 flex gap-3">
+                              <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${cfg.cls}`}>
+                                <Icon className="w-4 h-4" aria-hidden="true" />
+                              </span>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-slate-800">{ev.text}</p>
+                                <p className="text-xs text-slate-600">{ev.action}</p>
+                              </div>
+                              <span className="text-xs text-slate-500 tabular-nums whitespace-nowrap">{ev.time}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </div>
-                    <div>
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                        <Droplets className="w-3.5 h-3.5" aria-hidden="true" /> Humitat
-                      </p>
-                      <p className="text-3xl font-extrabold text-slate-900">
-                        <AnimatedNumber value={hum} />
-                        <span className="text-base font-bold text-slate-500">%</span>
-                      </p>
-                      <Sparkline values={series(profile.humidity, 2, seed + 50, tick)} width={130} color="#1d548c" label="Humitat, darrers minuts" />
-                    </div>
-                  </div>
-                  <p className={`mt-3 text-sm rounded-lg px-3 py-2 ${condensation ? "bg-amber-50 text-amber-900" : "bg-slate-50 text-slate-700"}`}>
-                    {condensation
-                      ? "Risc de condensació a la pantalla. Es recomana revisar el segellat."
-                      : "Dins del rang de funcionament de la pantalla."}
-                  </p>
+                  )}
                 </>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-300 p-5">
+                  <p className="text-sm font-bold text-slate-800">
+                    {offline ? "Sense dades mentre la parada estigui fora de línia" : "Aquesta parada encara no té càmera"}
+                  </p>
+                  <p className="text-sm text-slate-600 mt-1">
+                    Amb el mòdul de càmera, aquí veuries quantes persones esperen a cada hora i quan s&apos;omple la parada.
+                    Prova-ho en una parada del pilot:
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {pilotStops.map((s) => (
+                      <button
+                        key={s.id}
+                        onClick={() => setSelectedId(s.id)}
+                        className="press h-10 px-3 rounded-lg bg-blue-50 text-sm font-bold text-etra hover:bg-blue-100"
+                      >
+                        {s.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </section>
 
-            {/* Air and noise: pilot */}
-            {!offline && (profile.pm25 !== undefined || profile.noise !== undefined) && (
-              <section aria-labelledby="air-title" className="bg-white rounded-2xl border border-slate-200 p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 id="air-title" className="text-sm font-extrabold text-slate-900">Aire i soroll</h3>
-                  <SimTag />
-                </div>
-                <dl className="mt-3 grid grid-cols-3 gap-3">
-                  {profile.pm25 !== undefined && (
-                    <div>
-                      <dt className="text-xs font-semibold text-slate-600">PM2.5</dt>
-                      <dd className="text-xl font-extrabold text-slate-900">
-                        <AnimatedNumber value={drift(profile.pm25, 2, seed + 9, tick)} />
-                        <span className="text-xs font-bold text-slate-500"> µg/m³</span>
-                      </dd>
-                    </div>
-                  )}
-                  {profile.no2 !== undefined && (
-                    <div>
-                      <dt className="text-xs font-semibold text-slate-600">NO₂</dt>
-                      <dd className="text-xl font-extrabold text-slate-900">
-                        <AnimatedNumber value={drift(profile.no2, 4, seed + 17, tick)} />
-                        <span className="text-xs font-bold text-slate-500"> µg/m³</span>
-                      </dd>
-                    </div>
-                  )}
-                  {profile.noise !== undefined && (
-                    <div>
-                      <dt className="text-xs font-semibold text-slate-600">Soroll</dt>
-                      <dd className="text-xl font-extrabold text-slate-900">
-                        <AnimatedNumber value={drift(profile.noise, 3, seed + 23, tick)} />
-                        <span className="text-xs font-bold text-slate-500"> dB(A)</span>
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              </section>
-            )}
-
-            {/* Module inventory for this stop */}
-            <section aria-labelledby="mod-title" className="bg-white rounded-2xl border border-slate-200 p-5">
-              <h3 id="mod-title" className="text-sm font-extrabold text-slate-900">Mòduls d&apos;aquesta parada</h3>
-              <ul className="mt-3 space-y-3">
-                {(Object.keys(moduleCatalog) as ModuleId[]).map((id) => {
-                  const m = moduleCatalog[id];
-                  const state = profile.modules[id] ?? "none";
-                  const Icon = moduleIcons[id];
-                  return (
-                    <li key={id} className="flex gap-3">
-                      <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${state === "installed" || state === "pilot" ? "text-etra" : "text-slate-400"}`} aria-hidden="true" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold text-slate-800">{m.name}</p>
-                        <p className="text-xs text-slate-600">{m.measures}</p>
-                      </div>
-                      <span className={`self-start text-[11px] font-bold border rounded-md px-1.5 py-0.5 whitespace-nowrap ${stateBadge[state].cls}`}>
-                        {stateBadge[state].label}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+            {/* Rules */}
+            <section aria-labelledby="rules-title" className="xl:col-span-2">
+              <h3 id="rules-title" className="text-base font-extrabold text-slate-900">Què fa la parada sola</h3>
+              <p className="text-sm text-slate-600 mb-3">Regles que s&apos;executen a la parada sense que ningú hi intervingui.</p>
+              <RuleList key={stop.id} stopId={stop.id} />
             </section>
           </div>
         </motion.div>
       </AnimatePresence>
 
-      {/* Why a smart stop: use cases, grouped by who benefits */}
+      {/* Why a smart stop */}
       <section aria-labelledby="uc-title" className="border-t border-slate-200 pt-8">
         <div className="max-w-2xl">
           <h2 id="uc-title" className="text-2xl font-extrabold text-slate-900">
